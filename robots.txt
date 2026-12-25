@@ -1,0 +1,9 @@
+# Host-root robots.txt for https://tingaicompass.github.io/
+# Allows standard search engines and AI discovery crawlers to index the
+# AI-Compass bilingual knowledge hub hosted under /AI-Compass/.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://tingaicompass.github.io/AI-Compass/sitemap.xml
+Sitemap: https://tingaicompass.github.io/AI-Compass/video-sitemap.xml
