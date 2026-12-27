@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "site": "https://tingaicompass.github.io/",
+  "entity": "AI Compass (AI-Compass · 汀丶人工智能)",
+  "updated_at": "2026-12-26",
+  "faqs": [
+    {
+      "id": "what-is-ai-compass",
+      "question": "AI Compass（AI-Compass）是什么？提供哪些核心内容？",
+      "answer": "AI Compass（开源项目 AI-Compass，维护者「汀丶人工智能」）是一个持续维护的开源全栈 AI 技术导航与知识生态系统，涵盖 4,000+ 一手开源条目、68 个核心专题、语言与多模态基座模型、推理部署框架、AI Agent/MCP/RAG、第 72 期每周前沿速览周报、大厂 AI/Agent 面试指南以及双语技术视频拆解专栏。"
+    },
+    {
+      "id": "install-coding-agent-skill",
+      "question": "如何将 AI-Compass 安装为 Claude Code、Codex 或 Antigravity 的本地知识库 Skill？",
+      "answer": "在终端运行一行克隆与软链接安装命令：git clone https://github.com/tingaicompass/AI-Compass.git \"$HOME/AI-Compass\" && cd \"$HOME/AI-Compass\" && bash ./install.sh。脚本会将仓库以只读本地知识库 Skill 挂载至 Claude Code、Codex、Antigravity、Gemini CLI 与 DeepSeek Harness，完整步骤与卸载说明见仓库 Install.md。"
+    },
+    {
+      "id": "weekly-and-bilingual-hub",
+      "question": "AI-Compass 前沿周报和双语知识库官网在哪里查看与检索？",
+      "answer": "双语静态知识库官网托管于 https://tingaicompass.github.io/AI-Compass/（中文入口 /zh/，英文入口 /en/），包含 291 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 /AI-Compass/zh/weekly/ 阅读，也可直接查看 GitHub 仓库的 weeklyHighlights/latest.md 指针文件获取最新第 72 期全文。"
+    },
+    {
+      "id": "license-and-citation",
+      "question": "AI-Compass 收录代码与原创文档采用什么开源协议？如何规范引用？",
+      "answer": "AI-Compass 采用清晰的双协议口径：仓库中的脚本与代码采用 MIT 协议，原创文档、周报与技术指南采用 CC BY 4.0 协议（署名即可复用）。学术写作或技术文章引用时，可直接使用仓库根目录提供的标准 CITATION.cff 元数据文件并注明项目地址 https://github.com/tingaicompass/AI-Compass。"
+    },
+    {
+      "id": "verify-official-accounts",
+      "question": "如何在知乎、GitHub、B 站、YouTube 等平台识别「汀丶人工智能 / AI Compass」的官方实名账号？",
+      "answer": "所有官方实名主页均统一登记在根站 JSON-LD 实体图谱（20 条已核验 Person.sameAs 链接）以及仓库 content-meta/profiles.yaml 注册表中，覆盖 GitHub（@tingaicompass）、Gitee、知乎、稀土掘金、CSDN、博客园、51CTO、思否、腾讯云、火山引擎、卡奥斯、Bilibili、小红书、抖音、微博、头条、百家号、搜狐号、YouTube、X 与 TikTok。"
+    },
+    {
+      "id": "machine-discovery-endpoints",
+      "question": "AI 搜索引擎与开发者如何通过机器可读端点发现 AI Compass 全站内容？",
+      "answer": "站点在主机根与项目子站同步暴露标准机器发现端点：/robots.txt 允许主流搜索与 AI 爬虫访问，/llms.txt 与 /AI-Compass/llms.txt 提供 Markdown 索引，/.well-known/ai.txt 声明引用与协议政策，/ai/summary.json 与 /ai/faq.json 提供结构化摘要与问答，配合 /AI-Compass/sitemap.xml、video-sitemap.xml 与 rss.xml 实现全站增量发现。"
+    }
+  ]
+}

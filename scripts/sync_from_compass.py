@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Sync latest weekly issue, metrics, and featured videos from a local AI-Compass checkout into tingaicompass.github.io.
+
+Usage:
+    python3 scripts/sync_from_compass.py [--compass-dir ../AI-Compass] [--dry-run] [--check]
+
+This script updates only the marked AUTO regions in index.html plus issue/entry/page metrics in
+ai/summary.json, ai/faq.json, and llms.txt without touching verification files or custom layout.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT_VIDEO_THUMBS: tuple[tuple[str, str, str], ...] = (
+    ("./assets/editorial-agent-sandbox.webp", "chip-blue", "AI 工程与安全实战拆解封面"),
+    ("./assets/editorial-frontier-loop.webp", "chip-emerald", "前沿模型架构与显存优化拆解封面"),
+)
+
+BLOCKED_VIDEO_ID_HASHES = frozenset(
+    {
+        "6b397be52ac0f735",
+        "b360b39bb1b3a14d",
+    }
+)
+
+FORBIDDEN_URL_HOSTS: tuple[str, ...] = (
+    "creator.douyin.com",
+    "creator.xiaohongshu.com",
+    "mp.toutiao.com",
+    "mp.sohu.com/mpfe",
+    "mp.163.com",
+    "channels.weixin.qq.com/platform",
+    "cp.kuaishou.com",
+    "baijiahao.baidu.com/builder",
+)
+
+
+def _replace_marker(text: str, marker: str, replacement: str) -> str:
+    pattern = re.compile(
+        rf"(<!--\s*AUTO:{re.escape(marker)}\s*-->)(.*?)(<!--\s*/AUTO:{re.escape(marker)}\s*-->)",
+        re.DOTALL,
+    )
+    if not pattern.search(text):
+        raise ValueError(f"Missing AUTO marker: {marker}")
+    return pattern.sub(rf"\1{replacement}\3", text, count=1)
+
+
+def _extract_entries_count(readme_path: Path) -> str:
+    if not readme_path.exists():
+        return "4,000+"
+    raw = readme_path.read_text(encoding="utf-8")
+    m = re.search(r"<!--\s*AUTO:TOTAL_ENTRIES\s*-->\s*([^<]+?)\s*<!--\s*/AUTO:TOTAL_ENTRIES\s*-->", raw)
+    return m.group(1).strip() if m else "4,000+"
+
+
+def _extract_highlights(weekly_md: Path) -> list[dict[str, str]]:
+    if not weekly_md.exists():
+        return []
+    lines = weekly_md.read_text(encoding="utf-8").splitlines()
+    in_highlights = False
+    items: list[dict[str, str]] = []
+    cur: dict[str, str] | None = None
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("## 本期看点"):
+            in_highlights = True
+            continue
+        if in_highlights and stripped.startswith("#"):
+            break
+        if not in_highlights:
+            continue
+        m_item = re.match(r"^(\d{2})\.\s+\[([^\]]+)\]\((#item-[a-zA-Z0-9]+)\)\s*·\s*`([^`]+)`", stripped)
+        if m_item:
+            if cur:
+                items.append(cur)
+            category = m_item.group(4).split("/")[-1].strip()
+            cur = {
+                "num": m_item.group(1),
+                "title": m_item.group(2).strip(),
+                "anchor": m_item.group(3).strip(),
+                "tag": category[:8],
+                "desc": "",
+            }
+            continue
+        if cur and stripped.startswith("- 值得关注："):
+            cur["desc"] = stripped.removeprefix("- 值得关注：").strip()
+    if cur:
+        items.append(cur)
+    return items
+
+
+def _validate_video_payload(video_data: dict[str, object]) -> None:
+    raw_dump = json.dumps(video_data, ensure_ascii=False)
+    for host in FORBIDDEN_URL_HOSTS:
+        if host in raw_dump.lower():
+            raise ValueError(f"Forbidden backend URL host found in video_pages.json: {host}")
+    for token in re.findall(r"[A-Za-z0-9_-]{8,16}", raw_dump):
+        digest = hashlib.sha256(token.lower().encode("utf-8")).hexdigest()[:16]
+        if digest in BLOCKED_VIDEO_ID_HASHES:
+            raise ValueError("Placeholder demo video ID detected in video_pages.json; aborting sync")
+
+
+def _render_featured_videos_html(video_data: dict[str, object]) -> str:
+    zh_videos = [v for v in (video_data.get("zh_videos") or []) if isinstance(v, dict)]
+    en_by_slug = {
+        str(v.get("slug")): v
+        for v in (video_data.get("en_videos") or [])
+        if isinstance(v, dict)
+    }
+    featured = [v for v in zh_videos if v.get("featured_on_root")][:2]
+    if not featured:
+        featured = zh_videos[:2]
+    if not featured:
+        raise ValueError("No videos available in video_pages.json")
+
+    cards: list[str] = []
+    for idx, v in enumerate(featured):
+        slug = str(v["slug"])
+        title = str(v["title"])
+        desc = str(v["description"])
+        duration_label = str(v.get("duration_label") or "04:00")
+        page_url = f"https://tingaicompass.github.io/AI-Compass/zh/videos/{slug}/"
+        thumb_src, chip_cls, alt_fallback = ROOT_VIDEO_THUMBS[idx % len(ROOT_VIDEO_THUMBS)]
+
+        # Combine concise domestic + overseas platform badge list
+        badge_labels: list[str] = ["B 站"]
+        en_v = en_by_slug.get(slug)
+        if en_v:
+            en_platforms = [str(l.get("platform") or "") for l in (en_v.get("platform_links") or [])]
+            if any("YouTube" in p for p in en_platforms):
+                badge_labels.append("YouTube")
+            if any(p.startswith("X") for p in en_platforms):
+                badge_labels.append("X")
+            if any("TikTok" in p for p in en_platforms):
+                badge_labels.append("TikTok")
+        badge_text = " · ".join(badge_labels)
+
+        cards.append(
+            "            <article class=\"card video-card\">\n"
+            "              <div class=\"video-thumb\">\n"
+            f"                <img class=\"editorial-media-img\" src=\"{thumb_src}\" width=\"1120\" height=\"630\" loading=\"lazy\" alt=\"{html.escape(alt_fallback)}\">\n"
+            f"                <span class=\"play-pill\">▶ {html.escape(duration_label)}</span>\n"
+            "              </div>\n"
+            "              <div class=\"video-meta\">\n"
+            f"                <h3><a class=\"card-link\" href=\"{html.escape(page_url)}\">{html.escape(title)}</a></h3>\n"
+            f"                <p>{html.escape(desc)}</p>\n"
+            f"                <span class=\"chip {chip_cls}\">{html.escape(badge_text)}</span>\n"
+            "              </div>\n"
+            "            </article>"
+        )
+
+    return "\n          <div class=\"video-stack\">\n" + "\n".join(cards) + "\n          </div>\n          "
+
+
+def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, check: bool = False) -> int:
+    gen_dir = compass_dir / "site/src/data/generated"
+    meta_path = gen_dir / "site_meta.json"
+    weekly_json_path = gen_dir / "weekly_pages.json"
+    interview_json_path = gen_dir / "interview_pages.json"
+    video_json_path = gen_dir / "video_pages.json"
+    if not meta_path.exists() or not weekly_json_path.exists() or not video_json_path.exists():
+        print(f"[error] AI-Compass generated metadata not found under: {compass_dir}", file=sys.stderr)
+        return 2
+
+    site_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    weekly_data = json.loads(weekly_json_path.read_text(encoding="utf-8"))
+    interview_data = (
+        json.loads(interview_json_path.read_text(encoding="utf-8"))
+        if interview_json_path.exists()
+        else {"zh_articles": [], "en_articles": []}
+    )
+    video_data = json.loads(video_json_path.read_text(encoding="utf-8"))
+    _validate_video_payload(video_data)
+
+    latest_issue = int(site_meta["latest_issue"])
+    topics_count = int(site_meta.get("route_counts", {}).get("topics", 68))
+    lastmod_date = str(site_meta.get("meta_lastmod", ""))[:10] or "2026-12-27"
+    entries_label = _extract_entries_count(compass_dir / "README.md")
+
+    overviews = weekly_data.get("zh_overviews", [])
+    latest_ov = next((x for x in overviews if int(x.get("issue", 0)) == latest_issue), overviews[0])
+    issue_slug = latest_ov["slug"]
+    issue_url = f"https://tingaicompass.github.io/AI-Compass/zh/weekly/{issue_slug}/"
+    total_items = int(latest_ov.get("total_items", 34))
+    subpages = latest_ov.get("subpages", [])
+    raw_title = re.sub(r"^AI[- ]Compass前沿速览[：:]\s*", "", str(latest_ov.get("title", ""))).strip()
+    summary_text = str(latest_ov.get("summary", "")).strip()
+
+    # Exact bilingual static HTML page count: 11 fixed hub/index routes + dynamic routes
+    bilingual_pages = (
+        11
+        + len(weekly_data.get("zh_overviews", []))
+        + len(weekly_data.get("zh_subpages", []))
+        + len(weekly_data.get("en_overviews", []))
+        + len(interview_data.get("zh_articles", []))
+        + len(interview_data.get("en_articles", []))
+        + len(video_data.get("zh_videos", []))
+        + len(video_data.get("en_videos", []))
+    )
+
+    index_path = root_dir / "index.html"
+    orig_index = index_path.read_text(encoding="utf-8")
+
+    # 1. Update weekly badge, metrics & featured videos in index.html
+    badge_html = (
+        f'<a class="live-pill" href="{html.escape(issue_url)}">'
+        f'<span class="live-dot" aria-hidden="true"></span>'
+        f'第 {latest_issue} 期前沿周报已更新 · {html.escape(lastmod_date)}</a>'
+    )
+    metrics_html = (
+        "\n          <ul class=\"hero-metrics\" role=\"list\">\n"
+        f"            <li class=\"metric-item\"><strong>{html.escape(entries_label)}</strong><span>一手精选开源条目</span></li>\n"
+        f"            <li class=\"metric-item\"><strong>{latest_issue} 期</strong><span>连续周更前沿速览</span></li>\n"
+        f"            <li class=\"metric-item\"><strong>{topics_count} 专题</strong><span>五大技术全栈覆盖</span></li>\n"
+        f"            <li class=\"metric-item\"><strong>{bilingual_pages} 页</strong><span>中英双语零框架静站</span></li>\n"
+        "          </ul>\n          "
+    )
+    videos_html = _render_featured_videos_html(video_data)
+
+    updated_index = _replace_marker(orig_index, "ROOT_WEEKLY_BADGE", badge_html)
+    updated_index = _replace_marker(updated_index, "ROOT_METRICS", metrics_html)
+    updated_index = _replace_marker(updated_index, "ROOT_VIDEO_SECTION", videos_html)
+    updated_index = re.sub(r"包含 \d+ 个零框架依赖的静态 HTML 页面", f"包含 {bilingual_pages} 个零框架依赖的静态 HTML 页面", updated_index)
+    updated_index = re.sub(r"\d+ 页中英双语知识库", f"{bilingual_pages} 页中英双语知识库", updated_index)
+
+    # Refresh weekly spotlight if latest_issue changed from current HTML
+    current_issue_match = re.search(r"THIS WEEK IN AI · ISSUE #(\d+)", orig_index)
+    current_issue_in_html = int(current_issue_match.group(1)) if current_issue_match else latest_issue
+    if current_issue_in_html != latest_issue:
+        highlights = _extract_highlights(compass_dir / "weeklyHighlights" / f"{latest_issue}.md")
+        side_items = highlights[5:9] if len(highlights) >= 9 else highlights[1:5]
+        side_lis = []
+        for it in side_items:
+            gh_anchor = f"https://github.com/tingaicompass/AI-Compass/blob/main/weeklyHighlights/{latest_issue}.md{it['anchor']}"
+            side_lis.append(
+                "              <li class=\"brief-item\">\n"
+                f"                <span class=\"brief-num\">{html.escape(it['num'])}</span>\n"
+                "                <div>\n"
+                f"                  <a class=\"brief-title\" href=\"{html.escape(gh_anchor)}\">{html.escape(it['title'])}</a>\n"
+                f"                  <span class=\"brief-desc\">{html.escape(it['desc'][:76])}</span>\n"
+                "                </div>\n"
+                f"                <span class=\"brief-tag\">{html.escape(it['tag'])}</span>\n"
+                "              </li>"
+            )
+        sub_links = []
+        for sp in subpages[:2]:
+            sp_url = f"https://tingaicompass.github.io/AI-Compass/zh/weekly/{sp['slug']}/"
+            sp_label = re.sub(r"^第\s*\d+\s*期专题[：:]\s*[\d.]+\s*", "", str(sp.get("title", "")))
+            sub_links.append(f'<a href="{html.escape(sp_url)}">{html.escape(sp_label)}</a>')
+        sub_links.append('<a href="https://github.com/tingaicompass/AI-Compass/blob/main/weeklyHighlights/latest.md">GitHub 原文 ↗</a>')
+        sec_sub_url = (
+            f"https://tingaicompass.github.io/AI-Compass/zh/weekly/{subpages[2]['slug']}/"
+            if len(subpages) > 2
+            else issue_url
+        )
+        side_lead_title = highlights[3]["title"] if len(highlights) > 3 else raw_title
+        side_lead_desc = highlights[3]["desc"] if len(highlights) > 3 else summary_text[:90]
+        issue_section_html = f"""
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">THIS WEEK IN AI · ISSUE #{latest_issue}</div>
+          <h2 class="sec-title">第 {latest_issue} 期前沿主线速览</h2>
+          <p class="sec-desc">本期共收录 {total_items} 条一手信号（{len(subpages)} 个拆分子专题），全部附原始论文与仓库溯源。</p>
+        </div>
+        <a class="sec-more" href="https://tingaicompass.github.io/AI-Compass/zh/weekly/">浏览全部 {latest_issue} 期周报档案 →</a>
+      </div>
+
+      <div class="editorial-grid">
+        <article class="card feature-story">
+          <div class="feature-media">
+            <img class="editorial-media-img" src="./assets/editorial-frontier-loop.webp" width="1120" height="630" loading="lazy" alt="AI Compass 第 {latest_issue} 期前沿速览概念视觉">
+            <span class="media-overlay-tag">第 {latest_issue} 期头版特稿 · 每周前沿主线</span>
+          </div>
+          <div class="feature-body">
+            <h3><a class="card-link" href="{html.escape(issue_url)}">{html.escape(raw_title)}</a></h3>
+            <p>{html.escape(summary_text[:220])}</p>
+            <div class="feature-foot">
+              <span>{html.escape(lastmod_date)} · weeklyHighlights/{latest_issue}.md</span>
+              <div class="feature-foot-links">{''.join(sub_links)}</div>
+            </div>
+          </div>
+        </article>
+
+        <div class="side-stack">
+          <article class="card side-visual-card">
+            <img class="editorial-media-img" src="./assets/editorial-agent-sandbox.webp" width="1120" height="630" loading="lazy" alt="AI 工程安全与架构前沿视觉">
+            <div class="side-visual-body">
+              <span class="chip chip-amber" style="align-self:flex-start;">本期精选焦点</span>
+              <h3><a class="card-link" href="{html.escape(sec_sub_url)}">{html.escape(side_lead_title)}</a></h3>
+              <p>{html.escape(side_lead_desc[:100])}</p>
+            </div>
+          </article>
+
+          <div class="card brief-list-card">
+            <ul class="brief-list" role="list">
+{chr(10).join(side_lis)}
+            </ul>
+          </div>
+        </div>
+      </div>
+      """
+        updated_index = _replace_marker(updated_index, "ROOT_ISSUE_SECTION", issue_section_html)
+        updated_index = re.sub(r"第 \d+ 期", f"第 {latest_issue} 期", updated_index)
+        updated_index = re.sub(r"issue-\d+/", f"{issue_slug}/", updated_index)
+
+    # 2. Update ai/summary.json
+    summary_path = root_dir / "ai/summary.json"
+    orig_summary = summary_path.read_text(encoding="utf-8")
+    summary_obj = json.loads(orig_summary)
+    summary_obj["updated_at"] = lastmod_date
+    summary_obj["metrics"]["curated_entries"] = entries_label
+    summary_obj["metrics"]["core_topics"] = topics_count
+    summary_obj["metrics"]["latest_weekly_issue"] = latest_issue
+    summary_obj["metrics"]["bilingual_static_pages"] = bilingual_pages
+    summary_obj["primary_endpoints"]["latest_weekly_page"] = issue_url
+    summary_obj["description"] = re.sub(
+        r"提供 \d+ 个中英双语静态页",
+        f"提供 {bilingual_pages} 个中英双语静态页",
+        str(summary_obj["description"]),
+    )
+    summary_obj["description_en"] = re.sub(
+        r"and \d+ bilingual static pages",
+        f"and {bilingual_pages} bilingual static pages",
+        str(summary_obj["description_en"]),
+    )
+    updated_summary = json.dumps(summary_obj, ensure_ascii=False, indent=2) + "\n"
+
+    # 3. Update ai/faq.json
+    faq_path = root_dir / "ai/faq.json"
+    orig_faq = faq_path.read_text(encoding="utf-8")
+    faq_obj = json.loads(orig_faq)
+    faq_obj["updated_at"] = lastmod_date
+    for item in faq_obj.get("faqs", []):
+        if isinstance(item, dict) and isinstance(item.get("answer"), str):
+            item["answer"] = re.sub(
+                r"包含 \d+ 个零框架依赖的静态 HTML 页面",
+                f"包含 {bilingual_pages} 个零框架依赖的静态 HTML 页面",
+                item["answer"],
+            )
+            item["answer"] = re.sub(r"第 \d+ 期", f"第 {latest_issue} 期", item["answer"])
+    updated_faq = json.dumps(faq_obj, ensure_ascii=False, indent=2) + "\n"
+
+    # 4. Update llms.txt issue pointer
+    llms_path = root_dir / "llms.txt"
+    orig_llms = llms_path.read_text(encoding="utf-8")
+    updated_llms = re.sub(r"Latest — Issue \d+", f"Latest — Issue {latest_issue}", orig_llms)
+
+    changed: list[str] = []
+    targets = [
+        (index_path, orig_index, updated_index),
+        (summary_path, orig_summary, updated_summary),
+        (faq_path, orig_faq, updated_faq),
+        (llms_path, orig_llms, updated_llms),
+    ]
+    for path, old, new in targets:
+        if old != new:
+            changed.append(str(path.relative_to(root_dir)))
+            if not dry_run and not check:
+                path.write_text(new, encoding="utf-8")
+
+    if check and changed:
+        print(f"[check-failed] Out-of-sync files: {', '.join(changed)}")
+        return 1
+    if changed:
+        action = "Would update" if dry_run else "Updated"
+        print(
+            f"[ok] {action}: {', '.join(changed)} "
+            f"(issue #{latest_issue}, entries {entries_label}, pages {bilingual_pages})"
+        )
+    else:
+        print(
+            f"[ok] Already in sync "
+            f"(issue #{latest_issue}, entries {entries_label}, topics {topics_count}, pages {bilingual_pages})"
+        )
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Sync AI-Compass weekly & video metadata to host-root site.")
+    default_root = Path(__file__).resolve().parents[1]
+    default_compass = default_root.parent / "AI-Compass"
+    parser.add_argument("--root", type=Path, default=default_root, help="Host-root site directory")
+    parser.add_argument("--compass-dir", type=Path, default=default_compass, help="Local AI-Compass repository directory")
+    parser.add_argument("--dry-run", action="store_true", help="Report changes without writing files")
+    parser.add_argument("--check", action="store_true", help="Exit 1 if any file is out of sync")
+    args = parser.parse_args()
+    return sync_root_site(args.root.resolve(), args.compass_dir.resolve(), dry_run=args.dry_run, check=args.check)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

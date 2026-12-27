@@ -3,17 +3,27 @@
 > Canonical host-root index for AI Compass（开源项目 AI-Compass · 汀丶人工智能）, an open-source full-stack AI navigation, weekly frontier digest, and Coding Agent local knowledge-base ecosystem.
 
 - Project Docs & Bilingual Knowledge Hub: https://tingaicompass.github.io/AI-Compass/
+- Bilingual Hub (Chinese): https://tingaicompass.github.io/AI-Compass/zh/
+- Bilingual Hub (English): https://tingaicompass.github.io/AI-Compass/en/
 - Project llms.txt: https://tingaicompass.github.io/AI-Compass/llms.txt
 - Sitemap: https://tingaicompass.github.io/AI-Compass/sitemap.xml
 - Video Sitemap: https://tingaicompass.github.io/AI-Compass/video-sitemap.xml
+- RSS Feed: https://tingaicompass.github.io/AI-Compass/rss.xml
 - GitHub Repository: https://github.com/tingaicompass/AI-Compass
 - Gitee Mirror: https://gitee.com/tingaicompass/ai-compass
+
+## AI Discovery Endpoints
+
+- [Host AI Policy (`/.well-known/ai.txt`)](https://tingaicompass.github.io/.well-known/ai.txt)
+- [Structured Entity Summary (`/ai/summary.json`)](https://tingaicompass.github.io/ai/summary.json)
+- [Structured Q&A Knowledge (`/ai/faq.json`)](https://tingaicompass.github.io/ai/faq.json)
+- [Host Robots Policy (`/robots.txt`)](https://tingaicompass.github.io/robots.txt)
 
 ## Core Resources
 
 - [AI-Compass README (Chinese)](https://github.com/tingaicompass/AI-Compass/blob/main/README.md)
 - [AI-Compass README (English)](https://github.com/tingaicompass/AI-Compass/blob/main/README-EN.md)
-- [Weekly Frontier Highlights (Latest)](https://github.com/tingaicompass/AI-Compass/blob/main/weeklyHighlights/latest.md)
+- [Weekly Frontier Highlights (Latest — Issue 72)](https://github.com/tingaicompass/AI-Compass/blob/main/weeklyHighlights/latest.md)
 - [Coding Agent Skill Setup (`Install.md`)](https://github.com/tingaicompass/AI-Compass/blob/main/Install.md)
 - [Entity & Profile Metadata (`content-meta/entities.yaml`)](https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/entities.yaml)
 - [Verified Profiles Registry (`content-meta/profiles.yaml`)](https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/profiles.yaml)
@@ -22,7 +32,15 @@
 
 ## Verified Public Channels (Highlights)
 
+- Zhihu: https://www.zhihu.com/people/tingaicompass
+- Juejin: https://juejin.cn/user/4020284493662029
+- CSDN: https://blog.csdn.net/sinat_39620217
+- Bilibili: https://space.bilibili.com/15273386
+- YouTube: https://www.youtube.com/@tingting-b7p
+- X: https://x.com/tingtin78355811
+- TikTok: https://www.tiktok.com/@ai_compass_ai
 - Toutiao: https://www.toutiao.com/c/user/token/CibMhQp-m54oOK09Qr2b5hQaP30wkHS5nRQOGBe-PwCC_p4ghUbm5hpJCjwAAAAAAAAAAAAAUUwQm6LbwA-37JcemsBc23fijN_PItOikm6q7g3_xBr860PDUFC3GT2sdcuu5AvqCbEQwpqlDhjDxYPqBCIBAxiuxzM=/
 - Baijiahao: https://author.baidu.com/home?app_id=1720830418670406
+- Sohu: https://mp.sohu.com/profile?xpt=NWYxOGU3NGQtMDkxNS00YzI3LWIzMzAtYmZiYjc3ZjgzOWIz
 - WeChat Channels (in-app ID): `sphgZrmlWZvQiuh`
 - Full verified channel & Zhihu column registry: https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/profiles.yaml
