@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "site": "https://tingaicompass.github.io/",
   "entity": "AI Compass (AI-Compass · 汀丶人工智能)",
-  "updated_at": "2026-12-26",
+  "updated_at": "2026-12-27",
   "faqs": [
     {
       "id": "what-is-ai-compass",
@@ -17,7 +17,7 @@
     {
       "id": "weekly-and-bilingual-hub",
       "question": "AI-Compass 前沿周报和双语知识库官网在哪里查看与检索？",
-      "answer": "双语静态知识库官网托管于 https://tingaicompass.github.io/AI-Compass/（中文入口 /zh/，英文入口 /en/），包含 291 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 /AI-Compass/zh/weekly/ 阅读，也可直接查看 GitHub 仓库的 weeklyHighlights/latest.md 指针文件获取最新第 72 期全文。"
+      "answer": "双语静态知识库官网托管于 https://tingaicompass.github.io/AI-Compass/（中文入口 /zh/，英文入口 /en/），包含 306 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 /AI-Compass/zh/weekly/ 阅读，也可直接查看 GitHub 仓库的 weeklyHighlights/latest.md 指针文件获取最新第 72 期全文。"
     },
     {
       "id": "license-and-citation",
