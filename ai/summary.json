@@ -9,8 +9,8 @@
     "tingaicompass"
   ],
   "url": "https://tingaicompass.github.io/",
-  "description": "AI Compass（开源项目 AI-Compass · 汀丶人工智能）是一个面向开发者与 AI 工程师的开源全栈 AI 技术导航、每周前沿速览与可挂载 Coding Agent 本地知识库生态系统，现已收录 4,000+ 一手开源条目、68 个核心专题、更新至第 72 期前沿周报并提供 306 个中英双语静态页。",
-  "description_en": "AI Compass (open-source project AI-Compass by tingaicompass) is a full-stack AI navigation hub, weekly frontier digest, and mountable Coding Agent local knowledge-base ecosystem featuring 4,000+ curated primary-source entries, 68 core topics, 72 weekly issues, and 306 bilingual static pages.",
+  "description": "AI Compass（开源项目 AI-Compass · 汀丶人工智能）是一个面向开发者与 AI 工程师的开源全栈 AI 技术导航、每周前沿速览与可挂载 Coding Agent 本地知识库生态系统，现已收录 4,100+ 一手开源条目、68 个核心专题、更新至第 72 期前沿周报并提供 306 个中英双语静态页。",
+  "description_en": "AI Compass (open-source project AI-Compass by tingaicompass) is a full-stack AI navigation hub, weekly frontier digest, and mountable Coding Agent local knowledge-base ecosystem featuring 4,100+ curated primary-source entries, 68 core topics, 72 weekly issues, and 306 bilingual static pages.",
   "languages": [
     "zh-CN",
     "en"
@@ -73,7 +73,7 @@
       "id": "04",
       "title_zh": "编程博客、实战代码与大厂面经",
       "title_en": "Engineering Blogs, Practical Code & AI Interviews",
-      "summary": "包含 144 篇原创技术博客、107 道高频算法精讲与 2026 翻新大厂 AI/Agent 面试追问指南。",
+      "summary": "包含 155 篇原创技术博客、107 道高频算法精讲与 2026 翻新大厂 AI/Agent 面试追问指南。",
       "url": "https://tingaicompass.github.io/AI-Compass/zh/interview/"
     },
     {

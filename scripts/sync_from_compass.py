@@ -13,10 +13,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import importlib.util
 import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT_VIDEO_THUMBS: tuple[tuple[str, str, str], ...] = (
     ("./assets/editorial-agent-sandbox.webp", "chip-blue", "AI 工程与安全实战拆解封面"),
@@ -30,15 +32,19 @@ BLOCKED_VIDEO_ID_HASHES = frozenset(
     }
 )
 
-FORBIDDEN_URL_HOSTS: tuple[str, ...] = (
-    "creator.douyin.com",
-    "creator.xiaohongshu.com",
-    "mp.toutiao.com",
-    "mp.sohu.com/mpfe",
-    "mp.163.com",
-    "channels.weixin.qq.com/platform",
-    "cp.kuaishou.com",
-    "baijiahao.baidu.com/builder",
+# SHA-256[:16] of lowercased forbidden creator-backend hostnames (fallback when privacy_guard is unavailable)
+BLOCKED_ADMIN_HOST_HASHES = frozenset(
+    {
+        "4f572e3c720f6052",
+        "e2836dc4588dcf47",
+        "73c358b010fc4b81",
+        "195482f7eb3aae51",
+        "b6e345ed4e4427c0",
+        "904d5be30a19c2ab",
+        "ea918ce7e5bf1e22",
+        "62978e01d2007914",
+        "0a7e3717c924d1ad",
+    }
 )
 
 
@@ -96,11 +102,36 @@ def _extract_highlights(weekly_md: Path) -> list[dict[str, str]]:
     return items
 
 
-def _validate_video_payload(video_data: dict[str, object]) -> None:
+def _count_original_blogs(compass_dir: Path, interview_data: dict[str, object]) -> int:
+    coding_dir = compass_dir / "11.blog" / "1.coding"
+    coding_count = 0
+    if coding_dir.is_dir():
+        coding_count = sum(
+            1
+            for p in coding_dir.rglob("*.md")
+            if p.name.lower() not in {"readme.md", "index.md"}
+        )
+    zh_articles = [a for a in (interview_data.get("zh_articles") or []) if isinstance(a, dict)]
+    open_interview_count = sum(1 for a in zh_articles if a.get("track") in {"classic", "modern"})
+    total = coding_count + open_interview_count
+    return total if total > 0 else 155
+
+
+def _validate_video_payload(video_data: dict[str, object], compass_dir: Path) -> None:
     raw_dump = json.dumps(video_data, ensure_ascii=False)
-    for host in FORBIDDEN_URL_HOSTS:
-        if host in raw_dump.lower():
-            raise ValueError(f"Forbidden backend URL host found in video_pages.json: {host}")
+    guard_path = compass_dir / "tools" / "privacy_guard.py"
+    if guard_path.is_file():
+        spec = importlib.util.spec_from_file_location("_ai_compass_privacy_guard", guard_path)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            violations = mod.scan_text("video_pages.json", raw_dump)
+            if violations:
+                raise ValueError(f"Privacy guard blocked video_pages.json: {violations[0]['rule']}")
+    for url in re.findall(r"https?://[^\s\"'<>]+", raw_dump):
+        host = (urlparse(url).hostname or "").lower()
+        if host and hashlib.sha256(host.encode("utf-8")).hexdigest()[:16] in BLOCKED_ADMIN_HOST_HASHES:
+            raise ValueError(f"Forbidden creator admin URL detected in video_pages.json: {host}")
     for token in re.findall(r"[A-Za-z0-9_-]{8,16}", raw_dump):
         digest = hashlib.sha256(token.lower().encode("utf-8")).hexdigest()[:16]
         if digest in BLOCKED_VIDEO_ID_HASHES:
@@ -129,11 +160,18 @@ def _render_featured_videos_html(video_data: dict[str, object]) -> str:
         page_url = f"https://tingaicompass.github.io/AI-Compass/zh/videos/{slug}/"
         thumb_src, chip_cls, alt_fallback = ROOT_VIDEO_THUMBS[idx % len(ROOT_VIDEO_THUMBS)]
 
-        # Combine concise domestic + overseas platform badge list
-        badge_labels: list[str] = ["B 站"]
+        # Dynamically combine domestic + overseas platform badge list
+        badge_labels: list[str] = []
+        for lnk in (v.get("platform_links") or []):
+            p_raw = str(lnk.get("platform") or "").strip() if isinstance(lnk, dict) else ""
+            label = "B 站" if p_raw.lower() == "bilibili" else p_raw
+            if label and label not in badge_labels:
+                badge_labels.append(label)
+        if not badge_labels:
+            badge_labels.append("B 站")
         en_v = en_by_slug.get(slug)
         if en_v:
-            en_platforms = [str(l.get("platform") or "") for l in (en_v.get("platform_links") or [])]
+            en_platforms = [str(l.get("platform") or "") for l in (en_v.get("platform_links") or []) if isinstance(l, dict)]
             if any("YouTube" in p for p in en_platforms):
                 badge_labels.append("YouTube")
             if any(p.startswith("X") for p in en_platforms):
@@ -177,12 +215,13 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         else {"zh_articles": [], "en_articles": []}
     )
     video_data = json.loads(video_json_path.read_text(encoding="utf-8"))
-    _validate_video_payload(video_data)
+    _validate_video_payload(video_data, compass_dir)
 
     latest_issue = int(site_meta["latest_issue"])
     topics_count = int(site_meta.get("route_counts", {}).get("topics", 68))
     lastmod_date = str(site_meta.get("meta_lastmod", ""))[:10] or "2026-12-27"
     entries_label = _extract_entries_count(compass_dir / "README.md")
+    original_blogs_count = _count_original_blogs(compass_dir, interview_data)
 
     overviews = weekly_data.get("zh_overviews", [])
     latest_ov = next((x for x in overviews if int(x.get("issue", 0)) == latest_issue), overviews[0])
@@ -229,6 +268,12 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     updated_index = _replace_marker(updated_index, "ROOT_VIDEO_SECTION", videos_html)
     updated_index = re.sub(r"包含 \d+ 个零框架依赖的静态 HTML 页面", f"包含 {bilingual_pages} 个零框架依赖的静态 HTML 页面", updated_index)
     updated_index = re.sub(r"\d+ 页中英双语知识库", f"{bilingual_pages} 页中英双语知识库", updated_index)
+    updated_index = re.sub(
+        r"\d,\d{3}\+(?=(?:</strong>)?\s*(?:一手精选开源|精选 AI 开源|一手开源条目))",
+        entries_label,
+        updated_index,
+    )
+    updated_index = re.sub(r"\d+ 篇原创博客", f"{original_blogs_count} 篇原创博客", updated_index)
 
     # Refresh weekly spotlight if latest_issue changed from current HTML
     current_issue_match = re.search(r"THIS WEEK IN AI · ISSUE #(\d+)", orig_index)
@@ -321,15 +366,32 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     summary_obj["metrics"]["bilingual_static_pages"] = bilingual_pages
     summary_obj["primary_endpoints"]["latest_weekly_page"] = issue_url
     summary_obj["description"] = re.sub(
+        r"收录 \d,\d{3}\+ 一手开源条目",
+        f"收录 {entries_label} 一手开源条目",
+        str(summary_obj["description"]),
+    )
+    summary_obj["description"] = re.sub(
         r"提供 \d+ 个中英双语静态页",
         f"提供 {bilingual_pages} 个中英双语静态页",
         str(summary_obj["description"]),
+    )
+    summary_obj["description_en"] = re.sub(
+        r"featuring \d,\d{3}\+ curated primary-source entries",
+        f"featuring {entries_label} curated primary-source entries",
+        str(summary_obj["description_en"]),
     )
     summary_obj["description_en"] = re.sub(
         r"and \d+ bilingual static pages",
         f"and {bilingual_pages} bilingual static pages",
         str(summary_obj["description_en"]),
     )
+    for pillar in summary_obj.get("pillars", []):
+        if isinstance(pillar, dict) and pillar.get("id") == "04" and isinstance(pillar.get("summary"), str):
+            pillar["summary"] = re.sub(
+                r"\d+ 篇原创技术博客",
+                f"{original_blogs_count} 篇原创技术博客",
+                pillar["summary"],
+            )
     updated_summary = json.dumps(summary_obj, ensure_ascii=False, indent=2) + "\n"
 
     # 3. Update ai/faq.json
@@ -340,6 +402,11 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     for item in faq_obj.get("faqs", []):
         if isinstance(item, dict) and isinstance(item.get("answer"), str):
             item["answer"] = re.sub(
+                r"涵盖 \d,\d{3}\+ 一手开源条目",
+                f"涵盖 {entries_label} 一手开源条目",
+                item["answer"],
+            )
+            item["answer"] = re.sub(
                 r"包含 \d+ 个零框架依赖的静态 HTML 页面",
                 f"包含 {bilingual_pages} 个零框架依赖的静态 HTML 页面",
                 item["answer"],
@@ -347,10 +414,14 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
             item["answer"] = re.sub(r"第 \d+ 期", f"第 {latest_issue} 期", item["answer"])
     updated_faq = json.dumps(faq_obj, ensure_ascii=False, indent=2) + "\n"
 
-    # 4. Update llms.txt issue pointer
+    # 4. Update llms.txt & .well-known/ai.txt
     llms_path = root_dir / "llms.txt"
     orig_llms = llms_path.read_text(encoding="utf-8")
     updated_llms = re.sub(r"Latest — Issue \d+", f"Latest — Issue {latest_issue}", orig_llms)
+
+    ai_txt_path = root_dir / ".well-known/ai.txt"
+    orig_ai_txt = ai_txt_path.read_text(encoding="utf-8")
+    updated_ai_txt = re.sub(r"^Updated:\s*\d{4}-\d{2}-\d{2}$", f"Updated: {lastmod_date}", orig_ai_txt, flags=re.MULTILINE)
 
     changed: list[str] = []
     targets = [
@@ -358,6 +429,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         (summary_path, orig_summary, updated_summary),
         (faq_path, orig_faq, updated_faq),
         (llms_path, orig_llms, updated_llms),
+        (ai_txt_path, orig_ai_txt, updated_ai_txt),
     ]
     for path, old, new in targets:
         if old != new:
