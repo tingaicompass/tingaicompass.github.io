@@ -1,11 +1,12 @@
 # AI Compass (tingaicompass.github.io)
 
-> Canonical host-root index for AI Compass（开源项目 AI-Compass · 汀丶人工智能）, an open-source full-stack AI navigation, weekly frontier digest, and Coding Agent local knowledge-base ecosystem.
+> Canonical host-root index for AI Compass（开源项目 AI-Compass · 汀丶人工智能）— Creator of AI-Compass (5,100+ verified open-source AI resources & weekly engineering digest). Hands-on teardowns of LLMs, AI Agents, and Coding Agents — real code and real benchmarks.
 
 - Project Docs & Bilingual Knowledge Hub: https://tingaicompass.github.io/AI-Compass/
 - Bilingual Hub (Chinese): https://tingaicompass.github.io/AI-Compass/zh/
 - Bilingual Hub (English): https://tingaicompass.github.io/AI-Compass/en/
 - Project llms.txt: https://tingaicompass.github.io/AI-Compass/llms.txt
+- Project AI Discovery: https://tingaicompass.github.io/AI-Compass/.well-known/ai.txt · https://tingaicompass.github.io/AI-Compass/ai/summary.json · https://tingaicompass.github.io/AI-Compass/ai/faq.json
 - Sitemap: https://tingaicompass.github.io/AI-Compass/sitemap.xml
 - Video Sitemap: https://tingaicompass.github.io/AI-Compass/video-sitemap.xml
 - RSS Feed: https://tingaicompass.github.io/AI-Compass/rss.xml
@@ -24,7 +25,10 @@
 - [AI-Compass README (Chinese)](https://github.com/tingaicompass/AI-Compass/blob/main/README.md)
 - [AI-Compass README (English)](https://github.com/tingaicompass/AI-Compass/blob/main/README-EN.md)
 - [Weekly Frontier Highlights (Latest — Issue 72)](https://github.com/tingaicompass/AI-Compass/blob/main/weeklyHighlights/latest.md)
+- [Production Engineering Guide to Agentic RAG (ZH / EN)](https://tingaicompass.github.io/AI-Compass/zh/deep-dives/agentic-rag-engineering/) · [EN](https://tingaicompass.github.io/AI-Compass/en/deep-dives/agentic-rag-engineering/)
+- [Qdrant vs Milvus vs pgvector 2026 Production Selection Benchmark (ZH / EN)](https://tingaicompass.github.io/AI-Compass/zh/deep-dives/qdrant-vs-milvus-vs-pgvector/) · [EN](https://tingaicompass.github.io/AI-Compass/en/deep-dives/qdrant-vs-milvus-vs-pgvector/)
 - [Coding Agent Skill Setup (`Install.md`)](https://github.com/tingaicompass/AI-Compass/blob/main/Install.md)
+- [Brand Profile & Metrics (`content-meta/brand_profile.yaml`)](https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/brand_profile.yaml)
 - [Entity & Profile Metadata (`content-meta/entities.yaml`)](https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/entities.yaml)
 - [Verified Profiles Registry (`content-meta/profiles.yaml`)](https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/profiles.yaml)
 - [Citation Metadata (`CITATION.cff`)](https://github.com/tingaicompass/AI-Compass/blob/main/CITATION.cff)
@@ -35,6 +39,10 @@
 - Zhihu: https://www.zhihu.com/people/tingaicompass
 - Juejin: https://juejin.cn/user/4020284493662029
 - CSDN: https://blog.csdn.net/sinat_39620217
+- Huawei Cloud (AtomGit): https://huaweicloud.atomgit.com/u/sinat_39620217
+- OSCHINA: https://my.oschina.net/u/5068352
+- Xiaobot: https://xiaobot.net/p/tingnlp01
+- Knowledge Planet (ZSXQ): https://t.zsxq.com/xe6tt
 - Bilibili: https://space.bilibili.com/15273386
 - YouTube: https://www.youtube.com/@tingting-b7p
 - X: https://x.com/tingtin78355811

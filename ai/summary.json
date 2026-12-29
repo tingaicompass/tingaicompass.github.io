@@ -9,25 +9,31 @@
     "tingaicompass"
   ],
   "url": "https://tingaicompass.github.io/",
-  "description": "AI Compass（开源项目 AI-Compass · 汀丶人工智能）是一个面向开发者与 AI 工程师的开源全栈 AI 技术导航、每周前沿速览与可挂载 Coding Agent 本地知识库生态系统，现已收录 4,100+ 一手开源条目、68 个核心专题、更新至第 72 期前沿周报并提供 306 个中英双语静态页。",
-  "description_en": "AI Compass (open-source project AI-Compass by tingaicompass) is a full-stack AI navigation hub, weekly frontier digest, and mountable Coding Agent local knowledge-base ecosystem featuring 4,100+ curated primary-source entries, 68 core topics, 72 weekly issues, and 306 bilingual static pages.",
+  "description": "AI Compass（开源项目 AI-Compass · 汀丶人工智能）是一个面向开发者与 AI 工程师的开源全栈 AI 技术导航、每周前沿速览与可挂载 Coding Agent 本地知识库生态系统，现已收录 5,100+ 一手开源条目、68 个核心专题、更新至第 72 期前沿周报并提供 323 个中英双语静态页。",
+  "description_en": "AI Compass (open-source project AI-Compass by tingaicompass) is a full-stack AI navigation hub, weekly frontier digest, and mountable Coding Agent local knowledge-base ecosystem featuring 5,100+ curated primary-source entries, 68 core topics, 72 weekly issues, and 323 bilingual static pages.",
   "languages": [
     "zh-CN",
     "en"
   ],
-  "updated_at": "2026-12-27",
+  "updated_at": "2026-12-29",
   "maintainer": {
     "name": "汀丶人工智能",
     "handle": "tingaicompass",
     "url": "https://tingaicompass.github.io/",
     "github": "https://github.com/tingaicompass",
-    "profiles_registry": "https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/profiles.yaml"
+    "profiles_registry": "https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/profiles.yaml",
+    "bio_zh": "一线 AI / Agent 工程实践者，开源项目 AI Compass 作者（累计收录 5,100+ 一手开源工具、论文与实战项目，持续周更前沿速览）。专注大模型落地、Agent 架构源码拆解与大厂高频工程面经。",
+    "bio_en": "Creator of AI-Compass (5,100+ verified open-source AI resources & weekly engineering digest). Hands-on teardowns of LLMs, AI Agents, and Coding Agents — real code and real benchmarks.",
+    "brand_profile": "https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/brand_profile.yaml"
   },
   "metrics": {
-    "curated_entries": "4,100+",
+    "curated_entries": "5,100+",
     "core_topics": 68,
     "latest_weekly_issue": 72,
-    "bilingual_static_pages": 306
+    "bilingual_static_pages": 323,
+    "interview_guides_zh": 30,
+    "interview_guides_en": 10,
+    "deep_dives": 5
   },
   "licenses": {
     "code": "MIT",
@@ -45,7 +51,9 @@
     "videos_en": "https://tingaicompass.github.io/AI-Compass/en/videos/",
     "github_repository": "https://github.com/tingaicompass/AI-Compass",
     "gitee_mirror": "https://gitee.com/tingaicompass/ai-compass",
-    "coding_agent_skill_install": "https://github.com/tingaicompass/AI-Compass/blob/main/Install.md"
+    "coding_agent_skill_install": "https://github.com/tingaicompass/AI-Compass/blob/main/Install.md",
+    "deep_dives_zh": "https://tingaicompass.github.io/AI-Compass/zh/deep-dives/",
+    "deep_dives_en": "https://tingaicompass.github.io/AI-Compass/en/deep-dives/"
   },
   "pillars": [
     {
@@ -93,6 +101,9 @@
     "sitemap_xml": "https://tingaicompass.github.io/AI-Compass/sitemap.xml",
     "video_sitemap_xml": "https://tingaicompass.github.io/AI-Compass/video-sitemap.xml",
     "rss_xml": "https://tingaicompass.github.io/AI-Compass/rss.xml",
-    "citation_cff": "https://github.com/tingaicompass/AI-Compass/blob/main/CITATION.cff"
+    "citation_cff": "https://github.com/tingaicompass/AI-Compass/blob/main/CITATION.cff",
+    "project_ai_txt": "https://tingaicompass.github.io/AI-Compass/.well-known/ai.txt",
+    "project_summary_json": "https://tingaicompass.github.io/AI-Compass/ai/summary.json",
+    "project_faq_json": "https://tingaicompass.github.io/AI-Compass/ai/faq.json"
   }
 }

@@ -58,12 +58,31 @@ def _replace_marker(text: str, marker: str, replacement: str) -> str:
     return pattern.sub(rf"\1{replacement}\3", text, count=1)
 
 
-def _extract_entries_count(readme_path: Path) -> str:
+def _extract_entries_count(readme_path: Path, site_meta: dict[str, object] | None = None) -> str:
+    if site_meta:
+        bp = site_meta.get("brand_profile")
+        if isinstance(bp, dict):
+            metrics = bp.get("metrics")
+            if isinstance(metrics, dict) and metrics.get("curated_entries_label"):
+                return str(metrics["curated_entries_label"]).strip()
     if not readme_path.exists():
-        return "4,000+"
+        return "5,100+"
     raw = readme_path.read_text(encoding="utf-8")
     m = re.search(r"<!--\s*AUTO:TOTAL_ENTRIES\s*-->\s*([^<]+?)\s*<!--\s*/AUTO:TOTAL_ENTRIES\s*-->", raw)
-    return m.group(1).strip() if m else "4,000+"
+    return m.group(1).strip() if m else "5,100+"
+
+
+def _count_astro_dist_pages(compass_dir: Path) -> int | None:
+    dist_dir = compass_dir / "site" / "dist"
+    if not dist_dir.is_dir():
+        return None
+    count = 0
+    for html_file in dist_dir.rglob("*.html"):
+        name = html_file.name.lower()
+        if name in {"404.html", "500.html"} or re.match(r"^google[0-9a-f]+\.html$", name):
+            continue
+        count += 1
+    return count if count > 0 else None
 
 
 def _extract_highlights(weekly_md: Path) -> list[dict[str, str]]:
@@ -203,6 +222,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     weekly_json_path = gen_dir / "weekly_pages.json"
     interview_json_path = gen_dir / "interview_pages.json"
     video_json_path = gen_dir / "video_pages.json"
+    deep_dive_json_path = gen_dir / "deep_dive_pages.json"
     if not meta_path.exists() or not weekly_json_path.exists() or not video_json_path.exists():
         print(f"[error] AI-Compass generated metadata not found under: {compass_dir}", file=sys.stderr)
         return 2
@@ -214,14 +234,32 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         if interview_json_path.exists()
         else {"zh_articles": [], "en_articles": []}
     )
+    deep_dive_data = (
+        json.loads(deep_dive_json_path.read_text(encoding="utf-8"))
+        if deep_dive_json_path.exists()
+        else {"zh_articles": [], "en_articles": []}
+    )
     video_data = json.loads(video_json_path.read_text(encoding="utf-8"))
     _validate_video_payload(video_data, compass_dir)
 
     latest_issue = int(site_meta["latest_issue"])
-    topics_count = int(site_meta.get("route_counts", {}).get("topics", 68))
-    lastmod_date = str(site_meta.get("meta_lastmod", ""))[:10] or "2026-12-27"
-    entries_label = _extract_entries_count(compass_dir / "README.md")
+    brand_profile = site_meta.get("brand_profile") or {}
+    bios = brand_profile.get("bios") or {}
+    bp_metrics = brand_profile.get("metrics") or {}
+    topics_count = int(bp_metrics.get("core_topics") or site_meta.get("route_counts", {}).get("topics", 68))
+    lastmod_date = str(brand_profile.get("updated_at") or site_meta.get("meta_lastmod", ""))[:10] or "2026-12-29"
+    entries_label = _extract_entries_count(compass_dir / "README.md", site_meta)
     original_blogs_count = _count_original_blogs(compass_dir, interview_data)
+    same_as_list = (site_meta.get("entities") or {}).get("schema_org", {}).get("person", {}).get("sameAs") or []
+    same_as_count = len(same_as_list) if isinstance(same_as_list, list) and same_as_list else 25
+    bio_long = str(
+        bios.get("long")
+        or "一线 AI / Agent 工程实践者，开源项目 AI Compass 作者（累计收录 5,100+ 一手开源工具、论文与实战项目，持续周更前沿速览）。专注大模型落地、Agent 架构源码拆解与大厂高频工程面经。"
+    )
+    bio_en = str(
+        bios.get("en")
+        or "Creator of AI-Compass (5,100+ verified open-source AI resources & weekly engineering digest). Hands-on teardowns of LLMs, AI Agents, and Coding Agents — real code and real benchmarks."
+    )
 
     overviews = weekly_data.get("zh_overviews", [])
     latest_ov = next((x for x in overviews if int(x.get("issue", 0)) == latest_issue), overviews[0])
@@ -232,16 +270,23 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     raw_title = re.sub(r"^AI[- ]Compass前沿速览[：:]\s*", "", str(latest_ov.get("title", ""))).strip()
     summary_text = str(latest_ov.get("summary", "")).strip()
 
-    # Exact bilingual static HTML page count: 11 fixed hub/index routes + dynamic routes
+    # Exact bilingual static HTML page count: prefer live Astro dist count, fallback to 13 hub routes + dynamic routes
+    dist_pages = _count_astro_dist_pages(compass_dir)
     bilingual_pages = (
-        11
-        + len(weekly_data.get("zh_overviews", []))
-        + len(weekly_data.get("zh_subpages", []))
-        + len(weekly_data.get("en_overviews", []))
-        + len(interview_data.get("zh_articles", []))
-        + len(interview_data.get("en_articles", []))
-        + len(video_data.get("zh_videos", []))
-        + len(video_data.get("en_videos", []))
+        dist_pages
+        if dist_pages is not None
+        else (
+            13
+            + len(weekly_data.get("zh_overviews", []))
+            + len(weekly_data.get("zh_subpages", []))
+            + len(weekly_data.get("en_overviews", []))
+            + len(interview_data.get("zh_articles", []))
+            + len(interview_data.get("en_articles", []))
+            + len(video_data.get("zh_videos", []))
+            + len(video_data.get("en_videos", []))
+            + len(deep_dive_data.get("zh_articles", []))
+            + len(deep_dive_data.get("en_articles", []))
+        )
     )
 
     index_path = root_dir / "index.html"
@@ -269,11 +314,12 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     updated_index = re.sub(r"包含 \d+ 个零框架依赖的静态 HTML 页面", f"包含 {bilingual_pages} 个零框架依赖的静态 HTML 页面", updated_index)
     updated_index = re.sub(r"\d+ 页中英双语知识库", f"{bilingual_pages} 页中英双语知识库", updated_index)
     updated_index = re.sub(
-        r"\d,\d{3}\+(?=(?:</strong>)?\s*(?:一手精选开源|精选 AI 开源|一手开源条目))",
+        r"\d,\d{3}\+(?=(?:</strong>)?\s*(?:一手精选开源|精选 AI 开源|一手开源条目|一手开源工具))",
         entries_label,
         updated_index,
     )
     updated_index = re.sub(r"\d+ 篇原创博客", f"{original_blogs_count} 篇原创博客", updated_index)
+    updated_index = re.sub(r"\d+ 条已核验(?: <code>)?Person\.sameAs(?:</code>)? 链接", f"{same_as_count} 条已核验 Person.sameAs 链接", updated_index)
 
     # Refresh weekly spotlight if latest_issue changed from current HTML
     current_issue_match = re.search(r"THIS WEEK IN AI · ISSUE #(\d+)", orig_index)
@@ -363,8 +409,18 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     summary_obj["metrics"]["curated_entries"] = entries_label
     summary_obj["metrics"]["core_topics"] = topics_count
     summary_obj["metrics"]["latest_weekly_issue"] = latest_issue
+    summary_obj["metrics"]["interview_guides_zh"] = len(interview_data.get("zh_articles", []))
+    summary_obj["metrics"]["interview_guides_en"] = len(interview_data.get("en_articles", []))
+    summary_obj["metrics"]["deep_dives"] = len(deep_dive_data.get("zh_articles", []))
     summary_obj["metrics"]["bilingual_static_pages"] = bilingual_pages
+    summary_obj["maintainer"]["bio_zh"] = bio_long
+    summary_obj["maintainer"]["bio_en"] = bio_en
+    summary_obj["maintainer"]["brand_profile"] = (
+        "https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/brand_profile.yaml"
+    )
     summary_obj["primary_endpoints"]["latest_weekly_page"] = issue_url
+    summary_obj["primary_endpoints"]["deep_dives_zh"] = "https://tingaicompass.github.io/AI-Compass/zh/deep-dives/"
+    summary_obj["primary_endpoints"]["deep_dives_en"] = "https://tingaicompass.github.io/AI-Compass/en/deep-dives/"
     summary_obj["description"] = re.sub(
         r"收录 \d,\d{3}\+ 一手开源条目",
         f"收录 {entries_label} 一手开源条目",
@@ -385,6 +441,9 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         f"and {bilingual_pages} bilingual static pages",
         str(summary_obj["description_en"]),
     )
+    summary_obj["discovery"]["project_ai_txt"] = "https://tingaicompass.github.io/AI-Compass/.well-known/ai.txt"
+    summary_obj["discovery"]["project_summary_json"] = "https://tingaicompass.github.io/AI-Compass/ai/summary.json"
+    summary_obj["discovery"]["project_faq_json"] = "https://tingaicompass.github.io/AI-Compass/ai/faq.json"
     for pillar in summary_obj.get("pillars", []):
         if isinstance(pillar, dict) and pillar.get("id") == "04" and isinstance(pillar.get("summary"), str):
             pillar["summary"] = re.sub(
@@ -412,6 +471,11 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
                 item["answer"],
             )
             item["answer"] = re.sub(r"第 \d+ 期", f"第 {latest_issue} 期", item["answer"])
+            item["answer"] = re.sub(
+                r"\d+ 条已核验 Person\.sameAs 链接",
+                f"{same_as_count} 条已核验 Person.sameAs 链接",
+                item["answer"],
+            )
     updated_faq = json.dumps(faq_obj, ensure_ascii=False, indent=2) + "\n"
 
     # 4. Update llms.txt & .well-known/ai.txt
