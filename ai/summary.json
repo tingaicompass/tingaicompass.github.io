@@ -33,7 +33,9 @@
     "bilingual_static_pages": 323,
     "interview_guides_zh": 30,
     "interview_guides_en": 10,
-    "deep_dives": 5
+    "deep_dives": 5,
+    "deep_dives_en": 5,
+    "videos": 4
   },
   "licenses": {
     "code": "MIT",

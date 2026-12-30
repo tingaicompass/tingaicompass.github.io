@@ -216,6 +216,116 @@ def _render_featured_videos_html(video_data: dict[str, object]) -> str:
     return "\n          <div class=\"video-stack\">\n" + "\n".join(cards) + "\n          </div>\n          "
 
 
+def _render_llms_deep_dives_block(deep_dive_data: dict[str, object]) -> str:
+    zh_articles = [a for a in (deep_dive_data.get("zh_articles") or []) if isinstance(a, dict)]
+    en_by_slug = {
+        str(a.get("slug")): a
+        for a in (deep_dive_data.get("en_articles") or [])
+        if isinstance(a, dict)
+    }
+    lines: list[str] = ["\n## Technical Deep-Dives (ZH & EN)\n"]
+    if not zh_articles:
+        lines.append("- [Technical Deep-Dives Index (ZH)](https://tingaicompass.github.io/AI-Compass/zh/deep-dives/) · [EN](https://tingaicompass.github.io/AI-Compass/en/deep-dives/)")
+    else:
+        for zh in zh_articles:
+            slug = str(zh.get("slug") or "").strip()
+            if not slug:
+                continue
+            en = en_by_slug.get(slug)
+            title = str((en or {}).get("title") or zh.get("title") or slug).strip()
+            zh_url = f"https://tingaicompass.github.io/AI-Compass/zh/deep-dives/{slug}/"
+            if en:
+                en_url = f"https://tingaicompass.github.io/AI-Compass/en/deep-dives/{slug}/"
+                lines.append(f"- [{title} (EN)]({en_url}) · [ZH]({zh_url})")
+            else:
+                lines.append(f"- [{title} (ZH)]({zh_url})")
+    return "\n".join(lines) + "\n"
+
+
+def _render_llms_videos_block(video_data: dict[str, object]) -> str:
+    zh_videos = [v for v in (video_data.get("zh_videos") or []) if isinstance(v, dict)]
+    en_videos = [v for v in (video_data.get("en_videos") or []) if isinstance(v, dict)]
+    zh_by_slug = {str(v.get("slug")): v for v in zh_videos if v.get("slug")}
+    en_by_slug = {str(v.get("slug")): v for v in en_videos if v.get("slug")}
+
+    ordered_slugs: list[str] = []
+    for v in zh_videos + en_videos:
+        slug = str(v.get("slug") or "").strip()
+        if slug and slug not in ordered_slugs:
+            ordered_slugs.append(slug)
+
+    lines: list[str] = ["\n## Technical Video Breakdowns (ZH & EN)\n"]
+    if not ordered_slugs:
+        lines.append("- [Technical Videos (ZH)](https://tingaicompass.github.io/AI-Compass/zh/videos/) · [EN](https://tingaicompass.github.io/AI-Compass/en/videos/)")
+    else:
+        for slug in ordered_slugs:
+            zh = zh_by_slug.get(slug)
+            en = en_by_slug.get(slug)
+            zh_url = f"https://tingaicompass.github.io/AI-Compass/zh/videos/{slug}/"
+            en_url = f"https://tingaicompass.github.io/AI-Compass/en/videos/{slug}/"
+            if en and zh:
+                title = str(en.get("title") or zh.get("title") or slug).strip()
+                lines.append(f"- [{title} (EN)]({en_url}) · [ZH]({zh_url})")
+            elif en:
+                title = str(en.get("title") or slug).strip()
+                lines.append(f"- [{title} (EN)]({en_url})")
+            elif zh:
+                title = str(zh.get("title") or slug).strip()
+                lines.append(f"- [{title} (ZH)]({zh_url})")
+    return "\n".join(lines) + "\n"
+
+
+def _sync_llms_txt(
+    orig_llms: str,
+    *,
+    latest_issue: int,
+    deep_dive_data: dict[str, object],
+    video_data: dict[str, object],
+) -> str:
+    updated = re.sub(r"Latest — Issue \d+", f"Latest — Issue {latest_issue}", orig_llms)
+
+    # Remove legacy hardcoded per-article deep-dive bullets inside ## Core Resources to prevent duplication
+    updated = re.sub(
+        r"^- \[[^\]]+\]\(https://tingaicompass\.github\.io/AI-Compass/(?:zh|en)/deep-dives/[a-z0-9-]+/\).*$\n?",
+        "",
+        updated,
+        flags=re.MULTILINE,
+    )
+
+    deep_dives_block = _render_llms_deep_dives_block(deep_dive_data)
+    videos_block = _render_llms_videos_block(video_data)
+
+    if "<!-- AUTO:ROOT_LLMS_DEEP_DIVES -->" in updated:
+        updated = _replace_marker(updated, "ROOT_LLMS_DEEP_DIVES", deep_dives_block)
+    else:
+        marker_section = (
+            "<!-- AUTO:ROOT_LLMS_DEEP_DIVES -->"
+            f"{deep_dives_block}"
+            "<!-- /AUTO:ROOT_LLMS_DEEP_DIVES -->\n\n"
+        )
+        anchor = "## Verified Public Channels (Highlights)"
+        if anchor in updated:
+            updated = updated.replace(anchor, marker_section + anchor, 1)
+        else:
+            updated = updated.rstrip() + "\n\n" + marker_section
+
+    if "<!-- AUTO:ROOT_LLMS_VIDEOS -->" in updated:
+        updated = _replace_marker(updated, "ROOT_LLMS_VIDEOS", videos_block)
+    else:
+        marker_section = (
+            "<!-- AUTO:ROOT_LLMS_VIDEOS -->"
+            f"{videos_block}"
+            "<!-- /AUTO:ROOT_LLMS_VIDEOS -->\n\n"
+        )
+        anchor = "## Verified Public Channels (Highlights)"
+        if anchor in updated:
+            updated = updated.replace(anchor, marker_section + anchor, 1)
+        else:
+            updated = updated.rstrip() + "\n\n" + marker_section
+
+    return updated
+
+
 def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, check: bool = False) -> int:
     gen_dir = compass_dir / "site/src/data/generated"
     meta_path = gen_dir / "site_meta.json"
@@ -409,9 +519,20 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     summary_obj["metrics"]["curated_entries"] = entries_label
     summary_obj["metrics"]["core_topics"] = topics_count
     summary_obj["metrics"]["latest_weekly_issue"] = latest_issue
+    unique_video_slugs = {
+        str(v.get("slug"))
+        for v in (video_data.get("zh_videos") or []) + (video_data.get("en_videos") or [])
+        if isinstance(v, dict) and v.get("slug")
+    }
     summary_obj["metrics"]["interview_guides_zh"] = len(interview_data.get("zh_articles", []))
     summary_obj["metrics"]["interview_guides_en"] = len(interview_data.get("en_articles", []))
     summary_obj["metrics"]["deep_dives"] = len(deep_dive_data.get("zh_articles", []))
+    summary_obj["metrics"]["deep_dives_en"] = sum(
+        1
+        for a in (deep_dive_data.get("en_articles") or [])
+        if isinstance(a, dict) and a.get("has_full_body")
+    )
+    summary_obj["metrics"]["videos"] = len(unique_video_slugs)
     summary_obj["metrics"]["bilingual_static_pages"] = bilingual_pages
     summary_obj["maintainer"]["bio_zh"] = bio_long
     summary_obj["maintainer"]["bio_en"] = bio_en
@@ -481,7 +602,12 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     # 4. Update llms.txt & .well-known/ai.txt
     llms_path = root_dir / "llms.txt"
     orig_llms = llms_path.read_text(encoding="utf-8")
-    updated_llms = re.sub(r"Latest — Issue \d+", f"Latest — Issue {latest_issue}", orig_llms)
+    updated_llms = _sync_llms_txt(
+        orig_llms,
+        latest_issue=latest_issue,
+        deep_dive_data=deep_dive_data,
+        video_data=video_data,
+    )
 
     ai_txt_path = root_dir / ".well-known/ai.txt"
     orig_ai_txt = ai_txt_path.read_text(encoding="utf-8")
