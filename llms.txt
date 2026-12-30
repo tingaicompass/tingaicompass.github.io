@@ -6,6 +6,7 @@
 - Bilingual Hub (Chinese): https://tingaicompass.github.io/AI-Compass/zh/
 - Bilingual Hub (English): https://tingaicompass.github.io/AI-Compass/en/
 - Project llms.txt: https://tingaicompass.github.io/AI-Compass/llms.txt
+- Interactive 3D Lab: https://tingaicompass.github.io/AI-Compass/demos/
 - Full Context (llms-full.txt): https://tingaicompass.github.io/llms-full.txt · https://tingaicompass.github.io/AI-Compass/llms-full.txt
 - Top 6 Bilingual Topic Hubs: https://tingaicompass.github.io/AI-Compass/zh/topics/ · https://tingaicompass.github.io/AI-Compass/en/topics/
 - Full-Site Native Search: https://tingaicompass.github.io/AI-Compass/zh/?search=1
@@ -35,6 +36,12 @@
 - [Citation Metadata (`CITATION.cff`)](https://github.com/tingaicompass/AI-Compass/blob/main/CITATION.cff)
 - [License (MIT / CC BY 4.0)](https://github.com/tingaicompass/AI-Compass/blob/main/LICENSE)
 
+<!-- AUTO:ROOT_LLMS_DEMOS -->
+## Interactive Demos
+
+- [3D Interactive Principle Lab (/demos/)](https://tingaicompass.github.io/AI-Compass/demos/)
+<!-- /AUTO:ROOT_LLMS_DEMOS -->
+
 <!-- AUTO:ROOT_LLMS_TOPICS -->
 ## Top 6 Bilingual Topic Hubs (ZH & EN)
 
@@ -60,10 +67,20 @@
 <!-- AUTO:ROOT_LLMS_VIDEOS -->
 ## Technical Video Breakdowns (ZH & EN)
 
-- [Video Breakdown: 10,000+ Malicious AI Agent Skills Hijacked the Leaderboard & 5 Defenses (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/agent-skill-supply-chain-defense/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/agent-skill-supply-chain-defense/)
-- [How Meta Fits 30B + 1M Context on One 32GB GPU: Muse Glimmer 1.5 VRAM Math & Source Audit (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/muse-glimmer-15-vram-audit/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/muse-glimmer-15-vram-audit/)
-- [Cutting Video Revisions from 2 Days to 30 Minutes: Timeline-as-XML AI Agent Workflow (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/ai-video-editing-agent-workflow/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/ai-video-editing-agent-workflow/)
-- [DeepSeek V4.1 Flash Hands-On: OSWorld 83.3%, Self-Improvement & Local Deployment Reality (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/deepseek-v41-flash-hands-on/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/deepseek-v41-flash-hands-on/)
+> Total published videos: 12 (host root features latest 3).
+
+- [Video Breakdown: Ant Group's Ling-Harness Source Audit: Deterministic Guards & Compaction for Long-Horizon Agents (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/ling-harness/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/ling-harness/) (2026-12-29)
+- [Video Breakdown: Inside GLM-5.4's 754B Loop Transformer: Damp Gates, Dual-Bank KV & 780GB Reality (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/glm54-loop-transformer/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/glm54-loop-transformer/) (2026-12-29)
+- [Under 3% Human Directives in 50K AI Agents: Reward Seeking & Multi-Agent Isolation Architecture (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/agent-reward-seeking/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/agent-reward-seeking/) (2026-12-29)
+- [Water bottle → lightsaber in 3s: multi-agent editing (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/multi-agent-editing-codex-claude-code/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/multi-agent-editing-codex-claude-code/) (2026-12-28)
+- [前馈网络、多层迭代与涌现行为 (ZH)](https://tingaicompass.github.io/AI-Compass/zh/videos/feedforward-networks-iterative-layer/) (2026-12-27)
+- [How Meta Fits 30B + 1M Context on One 32GB GPU: Muse Glimmer 1.5 VRAM Math & Source Audit (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/muse-glimmer-15-vram-audit/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/muse-glimmer-15-vram-audit/) (2026-12-24)
+- [Video Breakdown: 10,000+ Malicious AI Agent Skills Hijacked the Leaderboard & 5 Defenses (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/agent-skill-supply-chain-defense/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/agent-skill-supply-chain-defense/) (2026-12-24)
+- [DeepSeek V4.1 Flash Hands-On: OSWorld 83.3%, Self-Improvement & Local Deployment Reality (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/deepseek-v41-flash-hands-on/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/deepseek-v41-flash-hands-on/) (2026-12-22)
+- [Cutting Video Revisions from 2 Days to 30 Minutes: Timeline-as-XML AI Agent Workflow (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/ai-video-editing-agent-workflow/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/ai-video-editing-agent-workflow/) (2026-12-22)
+- [百万上下文把显存撑爆了：MiniMax MFlashKV 怎么把 KV Cache 塞进 SSD 还不掉速？ (ZH)](https://tingaicompass.github.io/AI-Compass/zh/videos/mflashkv/) (2026-12-18)
+- [Agent 开始配一个“不会说话”的小模型：决策模型到底在决策什么？ (ZH)](https://tingaicompass.github.io/AI-Compass/zh/videos/decision-models/) (2026-12-18)
+- [我写脚本复盘了半年前爆火的 133 个开源 AI 项目：万星 Agent 停更，真正活下来的都有这 5 个信号 (ZH)](https://tingaicompass.github.io/AI-Compass/zh/videos/aicompass-70/) (2026-12-18)
 <!-- /AUTO:ROOT_LLMS_VIDEOS -->
 
 ## Verified Public Channels (Highlights)

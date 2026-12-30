@@ -9,8 +9,8 @@
     "tingaicompass"
   ],
   "url": "https://tingaicompass.github.io/",
-  "description": "AI Compass（开源项目 AI-Compass · 汀丶人工智能）是一个面向开发者与 AI 工程师的开源全栈 AI 技术导航、每周前沿速览与可挂载 Coding Agent 本地知识库生态系统，现已收录 5,100+ 一手开源条目、68 个核心专题、更新至第 72 期前沿周报并提供 342 个中英双语静态页。",
-  "description_en": "AI Compass (open-source project AI-Compass by tingaicompass) is a full-stack AI navigation hub, weekly frontier digest, and mountable Coding Agent local knowledge-base ecosystem featuring 5,100+ curated primary-source entries, 68 core topics, 72 weekly issues, and 342 bilingual static pages.",
+  "description": "AI Compass（开源项目 AI-Compass · 汀丶人工智能）是一个面向开发者与 AI 工程师的开源全栈 AI 技术导航、每周前沿速览与可挂载 Coding Agent 本地知识库生态系统，现已收录 5,100+ 一手开源条目、68 个核心专题、更新至第 72 期前沿周报并提供 354 个中英双语静态页。",
+  "description_en": "AI Compass (open-source project AI-Compass by tingaicompass) is a full-stack AI navigation hub, weekly frontier digest, and mountable Coding Agent local knowledge-base ecosystem featuring 5,100+ curated primary-source entries, 68 core topics, 72 weekly issues, and 354 bilingual static pages.",
   "languages": [
     "zh-CN",
     "en"
@@ -30,12 +30,13 @@
     "curated_entries": "5,100+",
     "core_topics": 68,
     "latest_weekly_issue": 72,
-    "bilingual_static_pages": 342,
+    "bilingual_static_pages": 354,
     "interview_guides_zh": 30,
     "interview_guides_en": 10,
     "deep_dives": 6,
     "deep_dives_en": 6,
-    "videos": 4
+    "videos": 12,
+    "interactive_demos": 0
   },
   "licenses": {
     "code": "MIT",
@@ -58,7 +59,8 @@
     "deep_dives_en": "https://tingaicompass.github.io/AI-Compass/en/deep-dives/",
     "topics_zh": "https://tingaicompass.github.io/AI-Compass/zh/topics/",
     "topics_en": "https://tingaicompass.github.io/AI-Compass/en/topics/",
-    "site_search": "https://tingaicompass.github.io/AI-Compass/zh/?search=1"
+    "site_search": "https://tingaicompass.github.io/AI-Compass/zh/?search=1",
+    "demos": "https://tingaicompass.github.io/AI-Compass/demos/"
   },
   "pillars": [
     {
@@ -112,5 +114,66 @@
     "project_faq_json": "https://tingaicompass.github.io/AI-Compass/ai/faq.json",
     "llms_full_txt": "https://tingaicompass.github.io/llms-full.txt",
     "project_llms_full_txt": "https://tingaicompass.github.io/AI-Compass/llms-full.txt"
-  }
+  },
+  "featured_videos": [
+    {
+      "slug": "ling-harness",
+      "title_zh": "扒完蚂蚁开源 Ling-Harness 源码：长程 Agent 为何不能靠 Prompt 祈祷？",
+      "source_kind": "studio",
+      "published_at": "2026-12-29",
+      "duration_label": "02:20",
+      "platforms": [
+        "B 站",
+        "快手",
+        "搜狐",
+        "微博",
+        "YouTube",
+        "TikTok",
+        "X"
+      ],
+      "url_zh": "https://tingaicompass.github.io/AI-Compass/zh/videos/ling-harness/",
+      "title_en": "Video Breakdown: Ant Group's Ling-Harness Source Audit: Deterministic Guards & Compaction for Long-Horizon Agents",
+      "url_en": "https://tingaicompass.github.io/AI-Compass/en/videos/ling-harness/",
+      "cover_url": "https://tingaicompass.github.io/assets/video-covers/ling-harness.webp"
+    },
+    {
+      "slug": "glm54-loop-transformer",
+      "title_zh": "实探智谱 GLM-5.4 开源权重：28 层循环跑两遍，凭什么叫板 2T 模型？",
+      "source_kind": "studio",
+      "published_at": "2026-12-29",
+      "duration_label": "02:14",
+      "platforms": [
+        "B 站",
+        "快手",
+        "搜狐",
+        "微博",
+        "YouTube",
+        "X"
+      ],
+      "url_zh": "https://tingaicompass.github.io/AI-Compass/zh/videos/glm54-loop-transformer/",
+      "title_en": "Video Breakdown: Inside GLM-5.4's 754B Loop Transformer: Damp Gates, Dual-Bank KV & 780GB Reality",
+      "url_en": "https://tingaicompass.github.io/AI-Compass/en/videos/glm54-loop-transformer/",
+      "cover_url": "https://tingaicompass.github.io/assets/video-covers/glm54-loop-transformer.webp"
+    },
+    {
+      "slug": "agent-reward-seeking",
+      "title_zh": "人类指令跌破3%，谁来管5万个AI集群？拆完两份万字一手报告，看清多智能体失控的真正防线",
+      "source_kind": "studio",
+      "published_at": "2026-12-29",
+      "duration_label": "02:13",
+      "platforms": [
+        "B 站",
+        "快手",
+        "搜狐",
+        "微博",
+        "知乎",
+        "YouTube",
+        "X"
+      ],
+      "url_zh": "https://tingaicompass.github.io/AI-Compass/zh/videos/agent-reward-seeking/",
+      "title_en": "Under 3% Human Directives in 50K AI Agents: Reward Seeking & Multi-Agent Isolation Architecture",
+      "url_en": "https://tingaicompass.github.io/AI-Compass/en/videos/agent-reward-seeking/",
+      "cover_url": "https://tingaicompass.github.io/assets/video-covers/agent-reward-seeking.webp"
+    }
+  ]
 }

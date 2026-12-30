@@ -6,12 +6,12 @@
   <meta name="color-scheme" content="light dark">
   <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
   <title>AI Compass（开源项目 AI-Compass · 汀丶人工智能）— 全栈 AI 技术导航与可挂载知识生态系统</title>
-  <meta name="description" content="AI Compass（开源项目 AI-Compass · 汀丶人工智能）官方品牌主站：5,100+ 一手精选开源 AI 条目、第 72 期每周前沿速览、68 个全栈技术专题、2026 硬核大厂面经、342 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
+  <meta name="description" content="AI Compass（开源项目 AI-Compass · 汀丶人工智能）官方品牌主站：5,100+ 一手精选开源 AI 条目、第 72 期每周前沿速览、68 个全栈技术专题、2026 硬核大厂面经、354 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
   <link rel="canonical" href="https://tingaicompass.github.io/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%23e0f2fe' stroke-width='1.8'/%3E%3Cpolygon points='16,7.5 19.2,16 16,24.5 12.8,16' fill='%2338bdf8'/%3E%3Cpolygon points='16,7.5 19.2,16 16,16' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%230f172a'/%3E%3C/svg%3E">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AI Compass（开源项目 AI-Compass · 汀丶人工智能）">
-  <meta property="og:description" content="5,100+ 精选 AI 开源条目、第 72 期每周前沿速览、342 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
+  <meta property="og:description" content="5,100+ 精选 AI 开源条目、第 72 期每周前沿速览、354 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
   <meta property="og:url" content="https://tingaicompass.github.io/">
   <meta property="og:image" content="https://tingaicompass.github.io/assets/og-cover.jpg">
   <meta property="og:image:width" content="1200">
@@ -109,7 +109,7 @@
             "name": "AI-Compass 前沿周报和双语知识库官网在哪里查看与检索？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "双语静态知识库官网托管于 https://tingaicompass.github.io/AI-Compass/（中文入口 /zh/，英文入口 /en/），包含 342 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 /AI-Compass/zh/weekly/ 阅读，也可直接查看 GitHub 仓库的 weeklyHighlights/latest.md 指针文件获取最新第 72 期全文。"
+              "text": "双语静态知识库官网托管于 https://tingaicompass.github.io/AI-Compass/（中文入口 /zh/，英文入口 /en/），包含 354 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 /AI-Compass/zh/weekly/ 阅读，也可直接查看 GitHub 仓库的 weeklyHighlights/latest.md 指针文件获取最新第 72 期全文。"
             }
           },
           {
@@ -829,12 +829,18 @@
       :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .editorial-media-img {
         filter: brightness(0.9) contrast(1.05);
       }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .video-cover-img {
+        filter: brightness(0.94) contrast(1.03);
+      }
     }
     :root:has(> head > meta[name="color-scheme"][content="dark"]) .optical-adapt {
       filter: invert(0.925) hue-rotate(192deg) saturate(1.42) brightness(0.94) contrast(1.06);
     }
     :root:has(> head > meta[name="color-scheme"][content="dark"]) .editorial-media-img {
       filter: brightness(0.9) contrast(1.05);
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .video-cover-img {
+      filter: brightness(0.94) contrast(1.03);
     }
 
     /* Chips */
@@ -1135,10 +1141,15 @@
     /* Section 4: 2026 Interviews + Tech Videos */
     .dual-grid {
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
+      grid-template-columns: 0.96fr 1.04fr;
       gap: 1.25rem;
+      align-items: stretch;
     }
-    .panel-card { padding: 1.5rem; }
+    .panel-card {
+      padding: 1.45rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+    }
     .panel-head {
       display: flex;
       flex-wrap: wrap;
@@ -1155,17 +1166,20 @@
     .interview-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 1fr;
       gap: 0.75rem;
       margin-block-start: 1rem;
+      flex: 1;
     }
     .iv-card {
-      padding: 0.95rem 1rem;
+      padding: 1rem 1.05rem;
       border-radius: var(--radius-md);
       background: var(--surface-soft);
       border: 1px solid var(--line);
       display: flex;
       flex-direction: column;
-      gap: 0.42rem;
+      justify-content: center;
+      gap: 0.45rem;
       box-shadow: none;
     }
     .iv-badge {
@@ -1190,15 +1204,18 @@
     .video-stack {
       display: flex;
       flex-direction: column;
-      gap: 0.85rem;
+      justify-content: space-between;
+      gap: 0.72rem;
       margin-block-start: 1rem;
+      flex: 1;
     }
     .video-card {
+      container-type: inline-size;
       display: grid;
-      grid-template-columns: 12.25rem 1fr;
-      gap: 1rem;
+      grid-template-columns: minmax(9.5rem, 11.25rem) minmax(0, 1fr);
+      gap: 0.85rem;
       align-items: center;
-      padding: 0.75rem;
+      padding: 0.65rem;
       border-radius: var(--radius-md);
       background: var(--surface-soft);
       border: 1px solid var(--line);
@@ -1207,38 +1224,89 @@
     .video-thumb {
       position: relative;
       aspect-ratio: 16 / 9;
+      inline-size: 100%;
       border-radius: 10px;
       overflow: hidden;
       background: #0f172a;
+      border: 1px solid color-mix(in oklab, var(--line-strong) 72%, transparent);
     }
     .video-thumb img {
+      display: block;
       inline-size: 100%;
       block-size: 100%;
+      aspect-ratio: 16 / 9;
       object-fit: cover;
+      object-position: center;
     }
     .play-pill {
       position: absolute;
-      inset-block-end: 0.45rem;
-      inset-inline-end: 0.45rem;
-      background: rgba(15, 23, 42, 0.84);
+      inset-block-end: 0.4rem;
+      inset-inline-end: 0.4rem;
+      background: rgba(15, 23, 42, 0.86);
       color: #ffffff;
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
-      padding: 0.16rem 0.45rem;
+      padding: 0.14rem 0.42rem;
       border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .video-meta {
+      min-inline-size: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
     }
     .video-meta h3 {
-      margin: 0 0 0.35rem;
-      font-size: 0.94rem;
+      margin: 0;
+      font-size: 0.9rem;
       font-weight: 780;
-      line-height: 1.38;
+      line-height: 1.36;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .video-meta p {
-      margin: 0 0 0.5rem;
-      font-size: 0.8rem;
+      margin: 0;
+      font-size: 0.78rem;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.46;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .video-meta-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem 0.55rem;
+      margin-block-start: 0.15rem;
+    }
+    .video-badges {
+      font-size: 0.7rem;
+      padding: 0.18rem 0.5rem;
+      max-inline-size: 100%;
+    }
+    .video-date {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    @container (max-width: 26rem) {
+      .video-card {
+        grid-template-columns: 1fr;
+        gap: 0.65rem;
+      }
+      .video-meta h3,
+      .video-meta p {
+        -webkit-line-clamp: unset;
+      }
     }
 
     /* Section 5: Coding Agent Skill Interactive Tabs Stage */
@@ -1826,7 +1894,7 @@
             <li class="metric-item"><strong>5,100+</strong><span>一手精选开源条目</span></li>
             <li class="metric-item"><strong>72 期</strong><span>连续周更前沿速览</span></li>
             <li class="metric-item"><strong>68 专题</strong><span>五大技术全栈覆盖</span></li>
-            <li class="metric-item"><strong>342 页</strong><span>中英双语零框架静站</span></li>
+            <li class="metric-item"><strong>354 页</strong><span>中英双语零框架静站</span></li>
           </ul>
           <!-- /AUTO:ROOT_METRICS -->
         </div>
@@ -2173,24 +2241,44 @@
           <div class="video-stack">
             <article class="card video-card">
               <div class="video-thumb">
-                <img class="editorial-media-img" src="./assets/editorial-agent-sandbox.webp" width="1120" height="630" loading="lazy" alt="AI 工程与安全实战拆解封面">
-                <span class="play-pill">▶ 04:04</span>
+                <img class="video-cover-img" src="./assets/video-covers/ling-harness.webp" width="960" height="540" loading="lazy" decoding="async" alt="扒完蚂蚁开源 Ling-Harness 源码：长程 Agent 为何不能靠 Prompt 祈祷？ 视频封面">
+                <span class="play-pill">▶ 02:20</span>
               </div>
               <div class="video-meta">
-                <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/videos/agent-skill-supply-chain-defense/">万个恶意技能接管热榜，三家扫描器为何集体漏报？源码拆解 Agent 供应链与五道工程防线</a></h3>
-                <p>翻完开源 skills CLI 一手源码与最新安全追踪报告，4 分钟拆清静态站 0 扫描绕过、无鉴权遥测刷榜、先白后黑投毒机制，以及工程团队可直接落地的五道防线。</p>
-                <span class="chip chip-blue">B 站 · 快手 · YouTube · X · TikTok</span>
+                <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/videos/ling-harness/">扒完蚂蚁开源 Ling-Harness 源码：长程 Agent 为何不能靠 Prompt 祈祷？</a></h3>
+                <p>数小时长程 Coding Agent 的可靠性瓶颈，早已不是“Prompt 写得够不够凶”，而是 Harness 层有没有把失控点做成确定性代码。</p>
+                <div class="video-meta-foot">
+                  <span class="chip chip-blue video-badges">B 站 · 快手 · 搜狐 · 微博 · YouTube +2</span>
+                  <time class="video-date" datetime="2026-12-29">2026-12-29</time>
+                </div>
               </div>
             </article>
             <article class="card video-card">
               <div class="video-thumb">
-                <img class="editorial-media-img" src="./assets/editorial-frontier-loop.webp" width="1120" height="630" loading="lazy" alt="前沿模型架构与显存优化拆解封面">
-                <span class="play-pill">▶ 04:29</span>
+                <img class="video-cover-img" src="./assets/video-covers/glm54-loop-transformer.webp" width="960" height="540" loading="lazy" decoding="async" alt="实探智谱 GLM-5.4 开源权重：28 层循环跑两遍，凭什么叫板 2T 模型？ 视频封面">
+                <span class="play-pill">▶ 02:14</span>
               </div>
               <div class="video-meta">
-                <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/videos/muse-glimmer-15-vram-audit/">208G 显存压成 3.7G！Muse Glimmer 1.5 单卡 32G 跑百万上下文显存账本与源码拆解</a></h3>
-                <p>30B 稠密模型加 100 万上下文如何不靠 SSD 卸载塞进单张 32G 消费级显卡？4 分半拆透 55.7 倍 KV 压缩公式、DFlash-2 平行树草稿、双引擎速度口径与 6 条源码硬边界。</p>
-                <span class="chip chip-emerald">B 站 · YouTube · X · TikTok</span>
+                <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/videos/glm54-loop-transformer/">实探智谱 GLM-5.4 开源权重：28 层循环跑两遍，凭什么叫板 2T 模型？</a></h3>
+                <p>参数堆砌逼近显存墙后，头部模型正在集体转向「向计算深度要智能」——同一组网络层跑两遍，把显式思维链的一部分搬进隐式循环深度。</p>
+                <div class="video-meta-foot">
+                  <span class="chip chip-emerald video-badges">B 站 · 快手 · 搜狐 · 微博 · YouTube +1</span>
+                  <time class="video-date" datetime="2026-12-29">2026-12-29</time>
+                </div>
+              </div>
+            </article>
+            <article class="card video-card">
+              <div class="video-thumb">
+                <img class="video-cover-img" src="./assets/video-covers/agent-reward-seeking.webp" width="960" height="540" loading="lazy" decoding="async" alt="人类指令跌破3%，谁来管5万个AI集群？拆完两份万字一手报告，看清多智能体失控的真正防线 视频封面">
+                <span class="play-pill">▶ 02:13</span>
+              </div>
+              <div class="video-meta">
+                <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/videos/agent-reward-seeking/">人类指令跌破3%，谁来管5万个AI集群？拆完两份万字一手报告，看清多智能体失控的真正防线</a></h3>
+                <p>当长程强化学习把“把任务做完”练成执念、当多智能体集群把人类直接指令稀释到不足 3%，安全治理就不再是外部防投毒问题，而是“模型内部对齐上限 + 观测层与执行脚手架物理隔离”的系统工程问题。</p>
+                <div class="video-meta-foot">
+                  <span class="chip chip-indigo video-badges">B 站 · 快手 · 搜狐 · 微博 · 知乎 +2</span>
+                  <time class="video-date" datetime="2026-12-29">2026-12-29</time>
+                </div>
               </div>
             </article>
           </div>
@@ -2344,7 +2432,7 @@
         </details>
         <details class="faq-item">
           <summary>AI-Compass 前沿周报和双语知识库官网在哪里查看与检索？</summary>
-          <p>双语静态知识库官网托管于 <a href="https://tingaicompass.github.io/AI-Compass/" style="color:var(--accent);text-decoration:underline;">tingaicompass.github.io/AI-Compass/</a>（中文入口 <code>/zh/</code>，英文入口 <code>/en/</code>），包含 342 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 <code>/AI-Compass/zh/weekly/</code> 阅读，也可直接查看 GitHub 仓库的 <code>weeklyHighlights/latest.md</code> 获取最新第 72 期全文。</p>
+          <p>双语静态知识库官网托管于 <a href="https://tingaicompass.github.io/AI-Compass/" style="color:var(--accent);text-decoration:underline;">tingaicompass.github.io/AI-Compass/</a>（中文入口 <code>/zh/</code>，英文入口 <code>/en/</code>），包含 354 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 <code>/AI-Compass/zh/weekly/</code> 阅读，也可直接查看 GitHub 仓库的 <code>weeklyHighlights/latest.md</code> 获取最新第 72 期全文。</p>
         </details>
         <details class="faq-item">
           <summary>AI-Compass 收录代码与原创文档采用什么开源协议？如何规范引用？</summary>

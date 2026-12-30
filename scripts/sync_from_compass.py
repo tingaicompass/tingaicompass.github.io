@@ -17,15 +17,56 @@ import importlib.util
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import yaml
+
+DEMOS_URL = "https://tingaicompass.github.io/AI-Compass/demos/"
+ROOT_VIDEO_LIMIT = 3
+ROOT_VIDEO_MAX_BADGES = 5
+VIDEO_COVER_REL_DIR = Path("assets/video-covers")
+COMPASS_VIDEO_COVER_REL_DIR = Path("site/public/video-covers")
+SAFE_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
 ROOT_VIDEO_THUMBS: tuple[tuple[str, str, str], ...] = (
     ("./assets/editorial-agent-sandbox.webp", "chip-blue", "AI 工程与安全实战拆解封面"),
     ("./assets/editorial-frontier-loop.webp", "chip-emerald", "前沿模型架构与显存优化拆解封面"),
 )
+
+ROOT_VIDEO_CHIP_CLASSES: tuple[str, ...] = ("chip-blue", "chip-emerald", "chip-indigo")
+
+PLATFORM_LABELS: dict[str, str] = {
+    "bilibili": "B 站",
+    "b站": "B 站",
+    "b 站": "B 站",
+    "kuaishou": "快手",
+    "快手": "快手",
+    "douyin": "抖音",
+    "抖音": "抖音",
+    "sohu": "搜狐",
+    "搜狐": "搜狐",
+    "搜狐号": "搜狐",
+    "weibo": "微博",
+    "微博": "微博",
+    "zhihu": "知乎",
+    "知乎": "知乎",
+    "xiaohongshu": "小红书",
+    "小红书": "小红书",
+    "baijiahao": "百家号",
+    "百家号": "百家号",
+    "toutiao": "头条",
+    "今日头条": "头条",
+    "头条": "头条",
+    "youtube": "YouTube",
+    "youtube shorts": "YouTube",
+    "youtube_shorts": "YouTube",
+    "x": "X",
+    "twitter": "X",
+    "x (twitter)": "X",
+    "tiktok": "TikTok",
+}
 
 BLOCKED_VIDEO_ID_HASHES = frozenset(
     {
@@ -55,9 +96,10 @@ def _replace_marker(text: str, marker: str, replacement: str) -> str:
         rf"(<!--\s*AUTO:{re.escape(marker)}\s*-->)(.*?)(<!--\s*/AUTO:{re.escape(marker)}\s*-->)",
         re.DOTALL,
     )
-    if not pattern.search(text):
+    match = pattern.search(text)
+    if not match:
         raise ValueError(f"Missing AUTO marker: {marker}")
-    return pattern.sub(rf"\1{replacement}\3", text, count=1)
+    return text[:match.start(2)] + replacement + text[match.end(2):]
 
 
 def _extract_entries_count(readme_path: Path, site_meta: dict[str, object] | None = None) -> str:
@@ -159,63 +201,283 @@ def _validate_video_payload(video_data: dict[str, object], compass_dir: Path) ->
             raise ValueError("Placeholder demo video ID detected in video_pages.json; aborting sync")
 
 
-def _render_featured_videos_html(video_data: dict[str, object]) -> str:
+def _video_published_at(video: dict[str, object]) -> str:
+    return str(video.get("published_at") or video.get("upload_date") or video.get("lastmod") or "").strip()
+
+
+def _video_date_label(video: dict[str, object]) -> str:
+    raw = _video_published_at(video)
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", raw)
+    return m.group(1) if m else raw[:10]
+
+
+def _video_published_sort_value(video: dict[str, object]) -> str:
+    raw = _video_published_at(video)
+    if not raw:
+        return ""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        return f"{raw}T00:00:00Z"
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return raw
+
+
+def _video_source_kind(video: dict[str, object]) -> str:
+    kind = str(video.get("source_kind") or "").strip().lower()
+    return kind or "studio"
+
+
+def _select_root_videos(
+    zh_videos: list[dict[str, object]],
+    limit: int = ROOT_VIDEO_LIMIT,
+) -> list[dict[str, object]]:
+    """Select root-page videos by priority: pin_on_root -> studio -> other sources (newest first)."""
+    if limit <= 0:
+        return []
+    candidates = [v for v in zh_videos if isinstance(v, dict) and str(v.get("slug") or "").strip()]
+    ordered = sorted(
+        candidates,
+        key=lambda v: (_video_published_sort_value(v), str(v.get("slug") or "").strip()),
+        reverse=True,
+    )
+
+    selected: list[dict[str, object]] = []
+    seen_slugs: set[str] = set()
+
+    def _take_where(predicate) -> None:
+        for video in ordered:
+            if len(selected) >= limit:
+                return
+            slug = str(video.get("slug") or "").strip()
+            if slug in seen_slugs:
+                continue
+            if predicate(video):
+                selected.append(video)
+                seen_slugs.add(slug)
+
+    # Priority 1: explicit pin_on_root (strict bool True; legacy featured_on_root is ignored)
+    _take_where(lambda v: v.get("pin_on_root") is True)
+    # Priority 2: studio deep-dive videos (missing source_kind defaults to "studio")
+    _take_where(lambda v: _video_source_kind(v) == "studio")
+    # Priority 3: remaining clipper / remixer / other videos
+    _take_where(lambda _v: True)
+    return selected[:limit]
+
+
+def _is_safe_public_url(url: str) -> bool:
+    if not url:
+        return False
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"}:
+        return False
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return False
+    return hashlib.sha256(host.encode("utf-8")).hexdigest()[:16] not in BLOCKED_ADMIN_HOST_HASHES
+
+
+def _normalize_platform_label(raw_platform: str) -> str:
+    cleaned = str(raw_platform or "").strip()
+    if not cleaned:
+        return ""
+    lowered = cleaned.lower()
+    if lowered in PLATFORM_LABELS:
+        return PLATFORM_LABELS[lowered]
+    if "youtube" in lowered:
+        return "YouTube"
+    if lowered.startswith("x ") or lowered == "x" or "twitter" in lowered:
+        return "X"
+    if "tiktok" in lowered:
+        return "TikTok"
+    if "bilibili" in lowered:
+        return "B 站"
+    return cleaned
+
+
+def _extract_links_iterable(video: dict[str, object] | None) -> list[tuple[str, str]]:
+    if not isinstance(video, dict):
+        return []
+    pairs: list[tuple[str, str]] = []
+    raw_platform_links = video.get("platform_links")
+    if isinstance(raw_platform_links, list):
+        for lnk in raw_platform_links:
+            if isinstance(lnk, dict):
+                pairs.append((str(lnk.get("platform") or ""), str(lnk.get("url") or "")))
+    elif isinstance(video.get("links"), list):
+        for lnk in video.get("links") or []:
+            if isinstance(lnk, dict):
+                pairs.append((str(lnk.get("platform") or ""), str(lnk.get("url") or "")))
+    elif isinstance(video.get("links"), dict):
+        for key, url in (video.get("links") or {}).items():
+            pairs.append((str(key), str(url or "")))
+    if not pairs and video.get("embed_platform"):
+        watch_url = str(video.get("watch_url") or "")
+        if not watch_url or _is_safe_public_url(watch_url):
+            pairs.append((str(video.get("embed_platform") or ""), watch_url))
+    return pairs
+
+
+def _collect_video_badges(
+    zh_video: dict[str, object],
+    en_video: dict[str, object] | None = None,
+    max_badges: int = ROOT_VIDEO_MAX_BADGES,
+) -> tuple[list[str], str]:
+    badge_labels: list[str] = []
+    for raw_platform, url in _extract_links_iterable(zh_video) + _extract_links_iterable(en_video):
+        if url and not _is_safe_public_url(url):
+            continue
+        label = _normalize_platform_label(raw_platform)
+        if label and label not in badge_labels:
+            badge_labels.append(label)
+    if len(badge_labels) > max_badges:
+        shown = badge_labels[:max_badges]
+        extra = len(badge_labels) - max_badges
+        return badge_labels, " · ".join(shown) + f" +{extra}"
+    return badge_labels, " · ".join(badge_labels)
+
+
+def _sync_video_covers(
+    root_dir: Path,
+    compass_dir: Path,
+    selected_videos: list[dict[str, object]],
+    *,
+    dry_run: bool = False,
+    check: bool = False,
+) -> tuple[list[str], set[str]]:
+    """Incrementally copy selected 16:9 WebP covers from AI-Compass and remove stale covers."""
+    src_dir = compass_dir / COMPASS_VIDEO_COVER_REL_DIR
+    dst_dir = root_dir / VIDEO_COVER_REL_DIR
+
+    expected_covers: dict[str, bytes] = {}
+    if src_dir.is_dir():
+        for video in selected_videos:
+            slug = str(video.get("slug") or "").strip()
+            if not slug or not SAFE_SLUG_RE.fullmatch(slug):
+                continue
+            src_file = src_dir / f"{slug}.webp"
+            if src_file.is_file():
+                expected_covers[src_file.name] = src_file.read_bytes()
+
+    changed: list[str] = []
+    for filename, src_bytes in sorted(expected_covers.items()):
+        dst_file = dst_dir / filename
+        if not dst_file.is_file() or dst_file.read_bytes() != src_bytes:
+            changed.append(f"{VIDEO_COVER_REL_DIR.as_posix()}/{filename}")
+            if not dry_run and not check:
+                dst_dir.mkdir(parents=True, exist_ok=True)
+                dst_file.write_bytes(src_bytes)
+
+    if dst_dir.is_dir():
+        for existing in sorted(dst_dir.glob("*.webp")):
+            if existing.name not in expected_covers:
+                changed.append(f"{VIDEO_COVER_REL_DIR.as_posix()}/{existing.name}")
+                if not dry_run and not check:
+                    existing.unlink()
+        if not dry_run and not check:
+            try:
+                if not any(dst_dir.iterdir()):
+                    dst_dir.rmdir()
+            except OSError:
+                pass
+
+    available_slugs = {Path(name).stem for name in expected_covers}
+    return changed, available_slugs
+
+
+def _render_featured_videos_html(
+    video_data: dict[str, object],
+    *,
+    available_covers: set[str] | None = None,
+    selected_videos: list[dict[str, object]] | None = None,
+    limit: int = ROOT_VIDEO_LIMIT,
+) -> str:
     zh_videos = [v for v in (video_data.get("zh_videos") or []) if isinstance(v, dict)]
     en_by_slug = {
         str(v.get("slug")): v
         for v in (video_data.get("en_videos") or [])
         if isinstance(v, dict)
     }
-    featured = [v for v in zh_videos if v.get("featured_on_root")][:2]
-    if not featured:
-        featured = zh_videos[:2]
+    featured = selected_videos if selected_videos is not None else _select_root_videos(zh_videos, limit=limit)
     if not featured:
         raise ValueError("No videos available in video_pages.json")
 
+    cover_slugs = available_covers or set()
     cards: list[str] = []
     for idx, v in enumerate(featured):
-        slug = str(v["slug"])
+        slug = str(v["slug"]).strip()
         title = str(v["title"])
         desc = str(v["description"])
         duration_label = str(v.get("duration_label") or "04:00")
+        pub_date = _video_date_label(v)
         page_url = f"https://tingaicompass.github.io/AI-Compass/zh/videos/{slug}/"
-        thumb_src, chip_cls, alt_fallback = ROOT_VIDEO_THUMBS[idx % len(ROOT_VIDEO_THUMBS)]
+        fallback_src, fallback_chip_cls, alt_fallback = ROOT_VIDEO_THUMBS[idx % len(ROOT_VIDEO_THUMBS)]
+        chip_cls = ROOT_VIDEO_CHIP_CLASSES[idx % len(ROOT_VIDEO_CHIP_CLASSES)] if available_covers is not None else fallback_chip_cls
 
-        # Dynamically combine domestic + overseas platform badge list
-        badge_labels: list[str] = []
-        for lnk in (v.get("platform_links") or []):
-            p_raw = str(lnk.get("platform") or "").strip() if isinstance(lnk, dict) else ""
-            label = "B 站" if p_raw.lower() == "bilibili" else p_raw
-            if label and label not in badge_labels:
-                badge_labels.append(label)
-        if not badge_labels:
-            badge_labels.append("B 站")
+        if slug in cover_slugs:
+            thumb_src = f"./assets/video-covers/{slug}.webp"
+            thumb_cls = "video-cover-img"
+            thumb_w, thumb_h = 960, 540
+            thumb_alt = f"{title} 视频封面"
+        else:
+            thumb_src = fallback_src
+            thumb_cls = "editorial-media-img"
+            thumb_w, thumb_h = 1120, 630
+            thumb_alt = alt_fallback
+
         en_v = en_by_slug.get(slug)
-        if en_v:
-            en_platforms = [str(l.get("platform") or "") for l in (en_v.get("platform_links") or []) if isinstance(l, dict)]
-            if any("YouTube" in p for p in en_platforms):
-                badge_labels.append("YouTube")
-            if any(p.startswith("X") for p in en_platforms):
-                badge_labels.append("X")
-            if any("TikTok" in p for p in en_platforms):
-                badge_labels.append("TikTok")
-        badge_text = " · ".join(badge_labels)
+        _, badge_text = _collect_video_badges(v, en_v, max_badges=ROOT_VIDEO_MAX_BADGES)
+        badge_html = (
+            f'<span class="chip {chip_cls} video-badges">{html.escape(badge_text)}</span>'
+            if badge_text
+            else ""
+        )
+        date_html = (
+            f'<time class="video-date" datetime="{html.escape(pub_date)}">{html.escape(pub_date)}</time>'
+            if pub_date
+            else ""
+        )
 
         cards.append(
             "            <article class=\"card video-card\">\n"
             "              <div class=\"video-thumb\">\n"
-            f"                <img class=\"editorial-media-img\" src=\"{thumb_src}\" width=\"1120\" height=\"630\" loading=\"lazy\" alt=\"{html.escape(alt_fallback)}\">\n"
+            f"                <img class=\"{thumb_cls}\" src=\"{html.escape(thumb_src)}\" width=\"{thumb_w}\" height=\"{thumb_h}\" loading=\"lazy\" decoding=\"async\" alt=\"{html.escape(thumb_alt)}\">\n"
             f"                <span class=\"play-pill\">▶ {html.escape(duration_label)}</span>\n"
             "              </div>\n"
             "              <div class=\"video-meta\">\n"
             f"                <h3><a class=\"card-link\" href=\"{html.escape(page_url)}\">{html.escape(title)}</a></h3>\n"
             f"                <p>{html.escape(desc)}</p>\n"
-            f"                <span class=\"chip {chip_cls}\">{html.escape(badge_text)}</span>\n"
+            "                <div class=\"video-meta-foot\">\n"
+            f"                  {badge_html}\n"
+            f"                  {date_html}\n"
+            "                </div>\n"
             "              </div>\n"
             "            </article>"
         )
 
     return "\n          <div class=\"video-stack\">\n" + "\n".join(cards) + "\n          </div>\n          "
+
+
+def _render_llms_demos_block(demos_data: dict[str, object]) -> str:
+    links: list[str] = []
+    for demo in demos_data.get("demos") or []:
+        if not isinstance(demo, dict):
+            continue
+        slug = str(demo.get("slug") or "").strip()
+        url = str(demo.get("url") or demo.get("path") or "").strip()
+        if url:
+            url = urljoin(DEMOS_URL, re.sub(r"^/?(?:AI-Compass/)?demos/", "", url))
+        if not _is_safe_public_url(url):
+            url = f"{DEMOS_URL}{slug}/" if slug else DEMOS_URL
+        titles = (str(demo.get(key) or "").strip() for key in ("title_en", "title_zh"))
+        title = " / ".join(filter(None, titles)) or slug or url
+        links.append(f"- [{title}]({url})")
+    if not links:
+        links.append(f"- [3D Interactive Principle Lab (/demos/)]({DEMOS_URL})")
+    return "\n## Interactive Demos\n\n" + "\n".join(links) + "\n"
 
 
 def _render_llms_deep_dives_block(deep_dive_data: dict[str, object]) -> str:
@@ -250,30 +512,45 @@ def _render_llms_videos_block(video_data: dict[str, object]) -> str:
     zh_by_slug = {str(v.get("slug")): v for v in zh_videos if v.get("slug")}
     en_by_slug = {str(v.get("slug")): v for v in en_videos if v.get("slug")}
 
-    ordered_slugs: list[str] = []
-    for v in zh_videos + en_videos:
+    ordered_entries: list[dict[str, object]] = []
+    seen_slugs: set[str] = set()
+    for v in sorted(
+        zh_videos + en_videos,
+        key=lambda item: (_video_published_sort_value(item), str(item.get("slug") or "")),
+        reverse=True,
+    ):
         slug = str(v.get("slug") or "").strip()
-        if slug and slug not in ordered_slugs:
-            ordered_slugs.append(slug)
+        if slug and slug not in seen_slugs:
+            ordered_entries.append(v)
+            seen_slugs.add(slug)
 
-    lines: list[str] = ["\n## Technical Video Breakdowns (ZH & EN)\n"]
-    if not ordered_slugs:
+    featured_slugs = {str(v.get("slug") or "").strip() for v in _select_root_videos(zh_videos, limit=ROOT_VIDEO_LIMIT)}
+    lines: list[str] = [
+        "\n## Technical Video Breakdowns (ZH & EN)\n",
+    ]
+    if not ordered_entries:
         lines.append("- [Technical Videos (ZH)](https://tingaicompass.github.io/AI-Compass/zh/videos/) · [EN](https://tingaicompass.github.io/AI-Compass/en/videos/)")
     else:
-        for slug in ordered_slugs:
+        lines.append(
+            f"> Total published videos: {len(ordered_entries)} (host root features latest {min(ROOT_VIDEO_LIMIT, len(featured_slugs))}).\n"
+        )
+        for entry in ordered_entries:
+            slug = str(entry.get("slug") or "").strip()
             zh = zh_by_slug.get(slug)
             en = en_by_slug.get(slug)
             zh_url = f"https://tingaicompass.github.io/AI-Compass/zh/videos/{slug}/"
             en_url = f"https://tingaicompass.github.io/AI-Compass/en/videos/{slug}/"
+            pub_date = _video_date_label(zh or en or entry)
+            date_suffix = f" ({pub_date})" if pub_date else ""
             if en and zh:
                 title = str(en.get("title") or zh.get("title") or slug).strip()
-                lines.append(f"- [{title} (EN)]({en_url}) · [ZH]({zh_url})")
+                lines.append(f"- [{title} (EN)]({en_url}) · [ZH]({zh_url}){date_suffix}")
             elif en:
                 title = str(en.get("title") or slug).strip()
-                lines.append(f"- [{title} (EN)]({en_url})")
+                lines.append(f"- [{title} (EN)]({en_url}){date_suffix}")
             elif zh:
                 title = str(zh.get("title") or slug).strip()
-                lines.append(f"- [{title} (ZH)]({zh_url})")
+                lines.append(f"- [{title} (ZH)]({zh_url}){date_suffix}")
     return "\n".join(lines) + "\n"
 
 
@@ -407,8 +684,11 @@ def _sync_llms_txt(
     en_topics: list[dict[str, object]],
     deep_dive_data: dict[str, object],
     video_data: dict[str, object],
+    demos_data: dict[str, object],
 ) -> str:
     updated = re.sub(r"Latest — Issue \d+", f"Latest — Issue {latest_issue}", orig_llms)
+    if updated and not updated.endswith("\n"):
+        updated += "\n"
 
     if "https://tingaicompass.github.io/llms-full.txt" not in updated:
         updated = updated.replace(
@@ -419,6 +699,14 @@ def _sync_llms_txt(
             "- Full-Site Native Search: https://tingaicompass.github.io/AI-Compass/zh/?search=1\n",
             1,
         )
+
+    # Check only the index, since the generated demo list also links to /demos/.
+    header = re.split(r"(?m)^[ \t]*(?:##[ \t]|<!--\s*AUTO:)", updated, maxsplit=1)[0]
+    if not re.search(r"Interactive 3D Lab|/AI-Compass/demos/", header, re.IGNORECASE):
+        project = re.search(r"(?im)^[ \t]*-[ \t]+Project llms\.txt[ \t]*:.*\n", header)
+        pos = project.end() if project else len(header)
+        lab_link = f"- Interactive 3D Lab: {DEMOS_URL}\n"
+        updated = updated[:pos] + lab_link + ("" if project else "\n") + updated[pos:]
 
     # Remove legacy hardcoded per-article deep-dive bullets inside ## Core Resources to prevent duplication
     updated = re.sub(
@@ -445,6 +733,14 @@ def _sync_llms_txt(
             updated = updated.replace(anchor, marker_section + anchor, 1)
         else:
             updated = updated.rstrip() + "\n\n" + marker_section
+
+    demos_block = _render_llms_demos_block(demos_data)
+    if re.search(r"<!--\s*AUTO:ROOT_LLMS_DEMOS\s*-->", updated):
+        updated = _replace_marker(updated, "ROOT_LLMS_DEMOS", demos_block)
+    else:
+        marker_section = f"<!-- AUTO:ROOT_LLMS_DEMOS -->{demos_block}<!-- /AUTO:ROOT_LLMS_DEMOS -->\n\n"
+        anchor = "<!-- AUTO:ROOT_LLMS_TOPICS -->"
+        updated = updated.replace(anchor, marker_section + anchor, 1)
 
     if "<!-- AUTO:ROOT_LLMS_DEEP_DIVES -->" in updated:
         updated = _replace_marker(updated, "ROOT_LLMS_DEEP_DIVES", deep_dives_block)
@@ -484,6 +780,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     interview_json_path = gen_dir / "interview_pages.json"
     video_json_path = gen_dir / "video_pages.json"
     deep_dive_json_path = gen_dir / "deep_dive_pages.json"
+    demos_json_path = gen_dir / "demos_pages.json"
     if not meta_path.exists() or not weekly_json_path.exists() or not video_json_path.exists():
         print(f"[error] AI-Compass generated metadata not found under: {compass_dir}", file=sys.stderr)
         return 2
@@ -499,6 +796,11 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         json.loads(deep_dive_json_path.read_text(encoding="utf-8"))
         if deep_dive_json_path.exists()
         else {"zh_articles": [], "en_articles": []}
+    )
+    demos_data = (
+        json.loads(demos_json_path.read_text(encoding="utf-8"))
+        if demos_json_path.is_file()
+        else {"total_demos": 0, "demos": []}
     )
     video_data = json.loads(video_json_path.read_text(encoding="utf-8"))
     _validate_video_payload(video_data, compass_dir)
@@ -568,7 +870,26 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         f"            <li class=\"metric-item\"><strong>{bilingual_pages} 页</strong><span>中英双语零框架静站</span></li>\n"
         "          </ul>\n          "
     )
-    videos_html = _render_featured_videos_html(video_data)
+    zh_videos = [v for v in (video_data.get("zh_videos") or []) if isinstance(v, dict)]
+    en_by_slug = {
+        str(v.get("slug")): v
+        for v in (video_data.get("en_videos") or [])
+        if isinstance(v, dict)
+    }
+    featured_videos = _select_root_videos(zh_videos, limit=ROOT_VIDEO_LIMIT)
+    cover_changed, available_covers = _sync_video_covers(
+        root_dir,
+        compass_dir,
+        featured_videos,
+        dry_run=dry_run,
+        check=check,
+    )
+    videos_html = _render_featured_videos_html(
+        video_data,
+        available_covers=available_covers,
+        selected_videos=featured_videos,
+        limit=ROOT_VIDEO_LIMIT,
+    )
     top_topics_html = _render_top_topics_html(zh_topics)
 
     updated_index = _replace_marker(orig_index, "ROOT_WEEKLY_BADGE", badge_html)
@@ -688,7 +1009,29 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         if isinstance(a, dict) and a.get("has_full_body")
     )
     summary_obj["metrics"]["videos"] = len(unique_video_slugs)
+    summary_obj["metrics"]["interactive_demos"] = int(demos_data.get("total_demos") or len(demos_data.get("demos") or []))
     summary_obj["metrics"]["bilingual_static_pages"] = bilingual_pages
+    featured_summary: list[dict[str, object]] = []
+    for fv in featured_videos:
+        slug = str(fv.get("slug") or "").strip()
+        en_fv = en_by_slug.get(slug)
+        badge_labels, _ = _collect_video_badges(fv, en_fv, max_badges=ROOT_VIDEO_MAX_BADGES)
+        entry_summary: dict[str, object] = {
+            "slug": slug,
+            "title_zh": str(fv.get("title") or slug),
+            "source_kind": _video_source_kind(fv),
+            "published_at": _video_date_label(fv),
+            "duration_label": str(fv.get("duration_label") or ""),
+            "platforms": badge_labels,
+            "url_zh": f"https://tingaicompass.github.io/AI-Compass/zh/videos/{slug}/",
+        }
+        if en_fv and en_fv.get("title"):
+            entry_summary["title_en"] = str(en_fv["title"])
+            entry_summary["url_en"] = f"https://tingaicompass.github.io/AI-Compass/en/videos/{slug}/"
+        if slug in available_covers:
+            entry_summary["cover_url"] = f"https://tingaicompass.github.io/assets/video-covers/{slug}.webp"
+        featured_summary.append(entry_summary)
+    summary_obj["featured_videos"] = featured_summary
     summary_obj["maintainer"]["bio_zh"] = bio_long
     summary_obj["maintainer"]["bio_en"] = bio_en
     summary_obj["maintainer"]["brand_profile"] = (
@@ -700,6 +1043,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     summary_obj["primary_endpoints"]["site_search"] = "https://tingaicompass.github.io/AI-Compass/zh/?search=1"
     summary_obj["primary_endpoints"]["deep_dives_zh"] = "https://tingaicompass.github.io/AI-Compass/zh/deep-dives/"
     summary_obj["primary_endpoints"]["deep_dives_en"] = "https://tingaicompass.github.io/AI-Compass/en/deep-dives/"
+    summary_obj["primary_endpoints"]["demos"] = DEMOS_URL
     summary_obj["description"] = re.sub(
         r"收录 \d,\d{3}\+ 一手开源条目",
         f"收录 {entries_label} 一手开源条目",
@@ -769,6 +1113,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         en_topics=en_topics,
         deep_dive_data=deep_dive_data,
         video_data=video_data,
+        demos_data=demos_data,
     )
 
     llms_full_path = root_dir / "llms-full.txt"
@@ -778,6 +1123,14 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     ai_txt_path = root_dir / ".well-known/ai.txt"
     orig_ai_txt = ai_txt_path.read_text(encoding="utf-8")
     updated_ai_txt = re.sub(r"^Updated:\s*\d{4}-\d{2}-\d{2}$", f"Updated: {lastmod_date}", orig_ai_txt, flags=re.MULTILINE)
+    # Keep one canonical endpoint alongside the other project discovery links.
+    ai_lines = [
+        line for line in updated_ai_txt.splitlines()
+        if not re.match(r"\s*Project-Interactive-Demos\s*:", line, re.IGNORECASE)
+    ]
+    pos = next((i + 1 for i, line in enumerate(ai_lines) if line.startswith("Bilingual-Knowledge-Hub:")), len(ai_lines))
+    ai_lines.insert(pos, f"Project-Interactive-Demos: {DEMOS_URL}")
+    updated_ai_txt = "\n".join(ai_lines) + "\n"
     if "LLMs-Full-Context:" not in updated_ai_txt:
         updated_ai_txt = updated_ai_txt.replace(
             "Project-LLMs-Index: https://tingaicompass.github.io/AI-Compass/llms.txt\n",
@@ -787,7 +1140,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
             1,
         )
 
-    changed: list[str] = []
+    changed: list[str] = list(cover_changed)
     targets = [
         (index_path, orig_index, updated_index),
         (summary_path, orig_summary, updated_summary),

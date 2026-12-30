@@ -27,6 +27,7 @@ RSS-Feed: https://tingaicompass.github.io/AI-Compass/rss.xml
 
 # Canonical Repositories & Hubs
 Bilingual-Knowledge-Hub: https://tingaicompass.github.io/AI-Compass/
+Project-Interactive-Demos: https://tingaicompass.github.io/AI-Compass/demos/
 GitHub-Repository: https://github.com/tingaicompass/AI-Compass
 Gitee-Mirror: https://gitee.com/tingaicompass/ai-compass
 Coding-Agent-Skill-Setup: https://github.com/tingaicompass/AI-Compass/blob/main/Install.md
