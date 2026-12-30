@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
+import yaml
+
 ROOT_VIDEO_THUMBS: tuple[tuple[str, str, str], ...] = (
     ("./assets/editorial-agent-sandbox.webp", "chip-blue", "AI 工程与安全实战拆解封面"),
     ("./assets/editorial-frontier-loop.webp", "chip-emerald", "前沿模型架构与显存优化拆解封面"),
@@ -275,14 +277,148 @@ def _render_llms_videos_block(video_data: dict[str, object]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _load_top_topics(compass_dir: Path) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+    """Load Top 6 bilingual topic frontmatter from AI-Compass Astro content collection."""
+    topics_root = compass_dir / "site" / "src" / "content" / "topics"
+    result: dict[str, list[dict[str, object]]] = {"zh": [], "en": []}
+    for locale in ("zh", "en"):
+        loc_dir = topics_root / locale
+        if not loc_dir.is_dir():
+            continue
+        items: list[dict[str, object]] = []
+        for md_path in sorted(loc_dir.glob("*.md")):
+            raw = md_path.read_text(encoding="utf-8")
+            m = re.match(r"^---\n(.*?)\n---\n", raw, re.DOTALL)
+            if not m:
+                continue
+            meta = yaml.safe_load(m.group(1))
+            if isinstance(meta, dict) and meta.get("topicSlug"):
+                items.append(meta)
+        items.sort(key=lambda x: int(x.get("order", 99)))
+        result[locale] = items
+    return result["zh"], result["en"]
+
+
+def _render_top_topics_html(zh_topics: list[dict[str, object]]) -> str:
+    if not zh_topics:
+        return ""
+    cards: list[str] = []
+    for t in zh_topics:
+        slug = str(t.get("topicSlug") or "").strip()
+        topic_id = str(t.get("topicId") or "").strip()
+        badge = str(t.get("badge") or "").strip()
+        short_title = str(t.get("shortTitle") or t.get("title") or slug).strip()
+        summary = str(t.get("tldrSummary") or t.get("description") or "").strip()
+        if len(summary) > 84:
+            summary = summary[:84].rstrip("，。；、 ") + "…"
+        zh_url = f"https://tingaicompass.github.io/AI-Compass/zh/topics/{slug}/"
+        en_url = f"https://tingaicompass.github.io/AI-Compass/en/topics/{slug}/"
+        gh_url = str(t.get("githubUrl") or "https://github.com/tingaicompass/AI-Compass").strip()
+        cards.append(
+            "        <article class=\"card topic-quick-card\">\n"
+            "          <div class=\"topic-quick-head\">\n"
+            f"            <span class=\"chip chip-blue\">{html.escape(topic_id)}</span>\n"
+            f"            <span class=\"chip chip-emerald\">{html.escape(badge)}</span>\n"
+            "          </div>\n"
+            f"          <h3><a class=\"card-link\" href=\"{html.escape(zh_url)}\">{html.escape(short_title)}</a></h3>\n"
+            f"          <p>{html.escape(summary)}</p>\n"
+            "          <div class=\"topic-quick-foot\">\n"
+            f"            <a href=\"{html.escape(en_url)}\" lang=\"en\">EN Hub →</a>\n"
+            f"            <a href=\"{html.escape(gh_url)}\" rel=\"noopener noreferrer\" target=\"_blank\">GitHub 原文 ↗</a>\n"
+            "          </div>\n"
+            "        </article>"
+        )
+
+    return (
+        "\n      <div class=\"sec-head\">\n"
+        "        <div>\n"
+        "          <div class=\"sec-kicker\">TOP 6 TOPIC HUBS · 双语交互选型专题</div>\n"
+        "          <h2 class=\"sec-title\">Top 6 热门专题速选卡：30 秒对比 + 标签筛选直达</h2>\n"
+        "          <p class=\"sec-desc\">把 GitHub 访问量最高的 6 大核心清单升级为双语可筛选选型页，支持全站原生中文毫秒搜索。</p>\n"
+        "        </div>\n"
+        "        <div style=\"display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;\">\n"
+        "          <a class=\"sec-more\" href=\"https://tingaicompass.github.io/AI-Compass/zh/?search=1\">⌘K 全站搜索 →</a>\n"
+        "          <a class=\"sec-more\" href=\"https://tingaicompass.github.io/AI-Compass/zh/topics/\">全部 6 大专题 →</a>\n"
+        "        </div>\n"
+        "      </div>\n"
+        "      <div class=\"top-topics-grid\">\n"
+        + "\n".join(cards)
+        + "\n      </div>\n      "
+    )
+
+
+def _render_llms_topics_block(
+    zh_topics: list[dict[str, object]], en_topics: list[dict[str, object]]
+) -> str:
+    en_by_slug = {str(t.get("topicSlug")): t for t in en_topics if t.get("topicSlug")}
+    lines: list[str] = ["\n## Top 6 Bilingual Topic Hubs (ZH & EN)\n"]
+    if not zh_topics:
+        lines.append(
+            "- [Top 6 Topic Hubs (ZH)](https://tingaicompass.github.io/AI-Compass/zh/topics/) · [EN](https://tingaicompass.github.io/AI-Compass/en/topics/)"
+        )
+    else:
+        for zh in zh_topics:
+            slug = str(zh.get("topicSlug") or "").strip()
+            if not slug:
+                continue
+            en = en_by_slug.get(slug)
+            en_title = str((en or {}).get("title") or zh.get("title") or slug).strip()
+            en_url = f"https://tingaicompass.github.io/AI-Compass/en/topics/{slug}/"
+            zh_url = f"https://tingaicompass.github.io/AI-Compass/zh/topics/{slug}/"
+            lines.append(f"- [{en_title} (EN)]({en_url}) · [ZH]({zh_url})")
+    return "\n".join(lines) + "\n"
+
+
+def _build_root_llms_full_txt(compass_dir: Path, latest_issue: int) -> str:
+    dist_full = compass_dir / "site" / "dist" / "llms-full.txt"
+    if not dist_full.is_file():
+        raise FileNotFoundError(
+            f"Missing built AI-Compass llms-full.txt at {dist_full}; run `npm run build` in AI-Compass/site first."
+        )
+    body = dist_full.read_text(encoding="utf-8").strip()
+    guard_path = compass_dir / "tools" / "privacy_guard.py"
+    if guard_path.is_file():
+        spec = importlib.util.spec_from_file_location("_ai_compass_privacy_guard_full", guard_path)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            violations = mod.scan_text("llms-full.txt", body)
+            if violations:
+                raise ValueError(f"Privacy guard blocked llms-full.txt: {violations[0]['rule']}")
+    header = (
+        "# AI Compass (tingaicompass.github.io) — Full Bilingual Knowledge Context\n\n"
+        "> Canonical host-root mirror of https://tingaicompass.github.io/AI-Compass/llms-full.txt "
+        f"(Latest Weekly Issue #{latest_issue}). Includes Top 6 bilingual Topic Hubs, full comparison tables, "
+        "technical deep-dives, video breakdowns, and site-wide FAQs.\n\n"
+        "- Host Root Portal: https://tingaicompass.github.io/\n"
+        "- Host Root Concise Index: https://tingaicompass.github.io/llms.txt\n"
+        "- Project Docs Full Context: https://tingaicompass.github.io/AI-Compass/llms-full.txt\n"
+        "- Full-Site Native Search: https://tingaicompass.github.io/AI-Compass/zh/?search=1\n\n"
+        "---\n\n"
+    )
+    return header + body + "\n"
+
+
 def _sync_llms_txt(
     orig_llms: str,
     *,
     latest_issue: int,
+    zh_topics: list[dict[str, object]],
+    en_topics: list[dict[str, object]],
     deep_dive_data: dict[str, object],
     video_data: dict[str, object],
 ) -> str:
     updated = re.sub(r"Latest — Issue \d+", f"Latest — Issue {latest_issue}", orig_llms)
+
+    if "https://tingaicompass.github.io/llms-full.txt" not in updated:
+        updated = updated.replace(
+            "- Project llms.txt: https://tingaicompass.github.io/AI-Compass/llms.txt\n",
+            "- Project llms.txt: https://tingaicompass.github.io/AI-Compass/llms.txt\n"
+            "- Full Context (llms-full.txt): https://tingaicompass.github.io/llms-full.txt · https://tingaicompass.github.io/AI-Compass/llms-full.txt\n"
+            "- Top 6 Bilingual Topic Hubs: https://tingaicompass.github.io/AI-Compass/zh/topics/ · https://tingaicompass.github.io/AI-Compass/en/topics/\n"
+            "- Full-Site Native Search: https://tingaicompass.github.io/AI-Compass/zh/?search=1\n",
+            1,
+        )
 
     # Remove legacy hardcoded per-article deep-dive bullets inside ## Core Resources to prevent duplication
     updated = re.sub(
@@ -292,8 +428,23 @@ def _sync_llms_txt(
         flags=re.MULTILINE,
     )
 
+    topics_block = _render_llms_topics_block(zh_topics, en_topics)
     deep_dives_block = _render_llms_deep_dives_block(deep_dive_data)
     videos_block = _render_llms_videos_block(video_data)
+
+    if "<!-- AUTO:ROOT_LLMS_TOPICS -->" in updated:
+        updated = _replace_marker(updated, "ROOT_LLMS_TOPICS", topics_block)
+    else:
+        marker_section = (
+            "<!-- AUTO:ROOT_LLMS_TOPICS -->"
+            f"{topics_block}"
+            "<!-- /AUTO:ROOT_LLMS_TOPICS -->\n\n"
+        )
+        anchor = "<!-- AUTO:ROOT_LLMS_DEEP_DIVES -->"
+        if anchor in updated:
+            updated = updated.replace(anchor, marker_section + anchor, 1)
+        else:
+            updated = updated.rstrip() + "\n\n" + marker_section
 
     if "<!-- AUTO:ROOT_LLMS_DEEP_DIVES -->" in updated:
         updated = _replace_marker(updated, "ROOT_LLMS_DEEP_DIVES", deep_dives_block)
@@ -351,6 +502,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
     )
     video_data = json.loads(video_json_path.read_text(encoding="utf-8"))
     _validate_video_payload(video_data, compass_dir)
+    zh_topics, en_topics = _load_top_topics(compass_dir)
 
     latest_issue = int(site_meta["latest_issue"])
     brand_profile = site_meta.get("brand_profile") or {}
@@ -417,10 +569,13 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         "          </ul>\n          "
     )
     videos_html = _render_featured_videos_html(video_data)
+    top_topics_html = _render_top_topics_html(zh_topics)
 
     updated_index = _replace_marker(orig_index, "ROOT_WEEKLY_BADGE", badge_html)
     updated_index = _replace_marker(updated_index, "ROOT_METRICS", metrics_html)
     updated_index = _replace_marker(updated_index, "ROOT_VIDEO_SECTION", videos_html)
+    if top_topics_html and "<!-- AUTO:ROOT_TOP_TOPICS -->" in updated_index:
+        updated_index = _replace_marker(updated_index, "ROOT_TOP_TOPICS", top_topics_html)
     updated_index = re.sub(r"包含 \d+ 个零框架依赖的静态 HTML 页面", f"包含 {bilingual_pages} 个零框架依赖的静态 HTML 页面", updated_index)
     updated_index = re.sub(r"\d+ 页中英双语知识库", f"{bilingual_pages} 页中英双语知识库", updated_index)
     updated_index = re.sub(
@@ -540,6 +695,9 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         "https://github.com/tingaicompass/AI-Compass/blob/main/content-meta/brand_profile.yaml"
     )
     summary_obj["primary_endpoints"]["latest_weekly_page"] = issue_url
+    summary_obj["primary_endpoints"]["topics_zh"] = "https://tingaicompass.github.io/AI-Compass/zh/topics/"
+    summary_obj["primary_endpoints"]["topics_en"] = "https://tingaicompass.github.io/AI-Compass/en/topics/"
+    summary_obj["primary_endpoints"]["site_search"] = "https://tingaicompass.github.io/AI-Compass/zh/?search=1"
     summary_obj["primary_endpoints"]["deep_dives_zh"] = "https://tingaicompass.github.io/AI-Compass/zh/deep-dives/"
     summary_obj["primary_endpoints"]["deep_dives_en"] = "https://tingaicompass.github.io/AI-Compass/en/deep-dives/"
     summary_obj["description"] = re.sub(
@@ -562,6 +720,8 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         f"and {bilingual_pages} bilingual static pages",
         str(summary_obj["description_en"]),
     )
+    summary_obj["discovery"]["llms_full_txt"] = "https://tingaicompass.github.io/llms-full.txt"
+    summary_obj["discovery"]["project_llms_full_txt"] = "https://tingaicompass.github.io/AI-Compass/llms-full.txt"
     summary_obj["discovery"]["project_ai_txt"] = "https://tingaicompass.github.io/AI-Compass/.well-known/ai.txt"
     summary_obj["discovery"]["project_summary_json"] = "https://tingaicompass.github.io/AI-Compass/ai/summary.json"
     summary_obj["discovery"]["project_faq_json"] = "https://tingaicompass.github.io/AI-Compass/ai/faq.json"
@@ -599,19 +759,33 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
             )
     updated_faq = json.dumps(faq_obj, ensure_ascii=False, indent=2) + "\n"
 
-    # 4. Update llms.txt & .well-known/ai.txt
+    # 4. Update llms.txt, llms-full.txt & .well-known/ai.txt
     llms_path = root_dir / "llms.txt"
     orig_llms = llms_path.read_text(encoding="utf-8")
     updated_llms = _sync_llms_txt(
         orig_llms,
         latest_issue=latest_issue,
+        zh_topics=zh_topics,
+        en_topics=en_topics,
         deep_dive_data=deep_dive_data,
         video_data=video_data,
     )
 
+    llms_full_path = root_dir / "llms-full.txt"
+    orig_llms_full = llms_full_path.read_text(encoding="utf-8") if llms_full_path.exists() else ""
+    updated_llms_full = _build_root_llms_full_txt(compass_dir, latest_issue)
+
     ai_txt_path = root_dir / ".well-known/ai.txt"
     orig_ai_txt = ai_txt_path.read_text(encoding="utf-8")
     updated_ai_txt = re.sub(r"^Updated:\s*\d{4}-\d{2}-\d{2}$", f"Updated: {lastmod_date}", orig_ai_txt, flags=re.MULTILINE)
+    if "LLMs-Full-Context:" not in updated_ai_txt:
+        updated_ai_txt = updated_ai_txt.replace(
+            "Project-LLMs-Index: https://tingaicompass.github.io/AI-Compass/llms.txt\n",
+            "Project-LLMs-Index: https://tingaicompass.github.io/AI-Compass/llms.txt\n"
+            "LLMs-Full-Context: https://tingaicompass.github.io/llms-full.txt\n"
+            "Project-LLMs-Full-Context: https://tingaicompass.github.io/AI-Compass/llms-full.txt\n",
+            1,
+        )
 
     changed: list[str] = []
     targets = [
@@ -619,6 +793,7 @@ def sync_root_site(root_dir: Path, compass_dir: Path, dry_run: bool = False, che
         (summary_path, orig_summary, updated_summary),
         (faq_path, orig_faq, updated_faq),
         (llms_path, orig_llms, updated_llms),
+        (llms_full_path, orig_llms_full, updated_llms_full),
         (ai_txt_path, orig_ai_txt, updated_ai_txt),
     ]
     for path, old, new in targets:

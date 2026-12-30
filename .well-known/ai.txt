@@ -17,6 +17,8 @@ License-Documentation: CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)
 # Machine-Readable Discovery Endpoints
 LLMs-Index: https://tingaicompass.github.io/llms.txt
 Project-LLMs-Index: https://tingaicompass.github.io/AI-Compass/llms.txt
+LLMs-Full-Context: https://tingaicompass.github.io/llms-full.txt
+Project-LLMs-Full-Context: https://tingaicompass.github.io/AI-Compass/llms-full.txt
 Summary-JSON: https://tingaicompass.github.io/ai/summary.json
 FAQ-JSON: https://tingaicompass.github.io/ai/faq.json
 Sitemap: https://tingaicompass.github.io/AI-Compass/sitemap.xml

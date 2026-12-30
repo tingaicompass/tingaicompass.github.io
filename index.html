@@ -6,12 +6,12 @@
   <meta name="color-scheme" content="light dark">
   <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
   <title>AI Compass（开源项目 AI-Compass · 汀丶人工智能）— 全栈 AI 技术导航与可挂载知识生态系统</title>
-  <meta name="description" content="AI Compass（开源项目 AI-Compass · 汀丶人工智能）官方品牌主站：5,100+ 一手精选开源 AI 条目、第 72 期每周前沿速览、68 个全栈技术专题、2026 硬核大厂面经、323 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
+  <meta name="description" content="AI Compass（开源项目 AI-Compass · 汀丶人工智能）官方品牌主站：5,100+ 一手精选开源 AI 条目、第 72 期每周前沿速览、68 个全栈技术专题、2026 硬核大厂面经、342 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
   <link rel="canonical" href="https://tingaicompass.github.io/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%23e0f2fe' stroke-width='1.8'/%3E%3Cpolygon points='16,7.5 19.2,16 16,24.5 12.8,16' fill='%2338bdf8'/%3E%3Cpolygon points='16,7.5 19.2,16 16,16' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%230f172a'/%3E%3C/svg%3E">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AI Compass（开源项目 AI-Compass · 汀丶人工智能）">
-  <meta property="og:description" content="5,100+ 精选 AI 开源条目、第 72 期每周前沿速览、323 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
+  <meta property="og:description" content="5,100+ 精选 AI 开源条目、第 72 期每周前沿速览、342 页中英双语知识库与可一键挂载 Coding Agent 本地知识库 Skill。">
   <meta property="og:url" content="https://tingaicompass.github.io/">
   <meta property="og:image" content="https://tingaicompass.github.io/assets/og-cover.jpg">
   <meta property="og:image:width" content="1200">
@@ -109,7 +109,7 @@
             "name": "AI-Compass 前沿周报和双语知识库官网在哪里查看与检索？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "双语静态知识库官网托管于 https://tingaicompass.github.io/AI-Compass/（中文入口 /zh/，英文入口 /en/），包含 323 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 /AI-Compass/zh/weekly/ 阅读，也可直接查看 GitHub 仓库的 weeklyHighlights/latest.md 指针文件获取最新第 72 期全文。"
+              "text": "双语静态知识库官网托管于 https://tingaicompass.github.io/AI-Compass/（中文入口 /zh/，英文入口 /en/），包含 342 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 /AI-Compass/zh/weekly/ 阅读，也可直接查看 GitHub 仓库的 weeklyHighlights/latest.md 指针文件获取最新第 72 期全文。"
             }
           },
           {
@@ -1522,6 +1522,62 @@
       line-height: 1.65;
     }
 
+    /* Top 6 Hot Topic Quick Cards */
+    .top-topics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .topic-quick-card {
+      padding: 1.2rem 1.28rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .topic-quick-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+    .topic-quick-card h3 {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .topic-quick-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--ink-2);
+      line-height: 1.58;
+    }
+    .topic-quick-foot {
+      margin-block-start: auto;
+      padding-block-start: 0.6rem;
+      border-block-start: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 650;
+      color: var(--accent);
+    }
+    .topic-quick-foot a:hover { text-decoration: underline; }
+    .search-kbd {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.06rem 0.34rem;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-soft);
+      color: var(--muted);
+    }
+
     /* Footer & AI Discovery Strip */
     .site-footer {
       margin-block-start: 1.5rem;
@@ -1570,6 +1626,7 @@
     /* Responsive Breakpoints */
     @media (max-width: 1080px) {
       .nav-links { display: none; }
+      .top-topics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .editorial-grid,
       .dual-grid,
       .skill-stage {
@@ -1636,9 +1693,11 @@
       }
       .interview-list,
       .channels-grid,
-      .faq-grid {
+      .faq-grid,
+      .top-topics-grid {
         grid-template-columns: 1fr;
       }
+      .search-kbd { display: none; }
       .video-card {
         grid-template-columns: 1fr;
       }
@@ -1704,14 +1763,20 @@
       <nav aria-label="主导航">
         <ul class="nav-links">
           <li><a href="#weekly">第 72 期速览</a></li>
+          <li><a href="#top-topics">Top 6 专题</a></li>
           <li><a href="#pillars">五大赛道</a></li>
           <li><a href="#featured">面经与视频</a></li>
           <li><a href="#skill">Coding Skill</a></li>
-          <li><a href="#channels">全网 20 阵地</a></li>
+          <li><a href="#channels">全网 25 阵地</a></li>
           <li><a href="#faq">常见问答</a></li>
         </ul>
       </nav>
       <div class="nav-actions">
+        <a class="nav-pill" href="https://tingaicompass.github.io/AI-Compass/zh/?search=1" aria-label="前往 AI Compass 全站搜索">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>全站搜索</span>
+          <kbd class="search-kbd" aria-hidden="true">⌘K</kbd>
+        </a>
         <a class="nav-pill" href="https://tingaicompass.github.io/AI-Compass/en/" lang="en">EN</a>
         <a class="nav-pill nav-pill-primary" href="https://github.com/tingaicompass/AI-Compass">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.81 0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
@@ -1752,7 +1817,8 @@
           </p>
           <div class="hero-ctas">
             <a class="btn btn-accent" href="https://tingaicompass.github.io/AI-Compass/zh/">进入双语知识库官网 →</a>
-            <a class="btn btn-surface" href="https://tingaicompass.github.io/AI-Compass/zh/weekly/issue-72/">精读第 72 期速览</a>
+            <a class="btn btn-surface" href="https://tingaicompass.github.io/AI-Compass/zh/?search=1">全站即时搜索 ⌘K</a>
+            <a class="btn btn-surface" href="https://tingaicompass.github.io/AI-Compass/zh/topics/">Top 6 专题选型</a>
             <a class="btn btn-surface" href="#skill">一键挂载 Skill</a>
           </div>
           <!-- AUTO:ROOT_METRICS -->
@@ -1760,7 +1826,7 @@
             <li class="metric-item"><strong>5,100+</strong><span>一手精选开源条目</span></li>
             <li class="metric-item"><strong>72 期</strong><span>连续周更前沿速览</span></li>
             <li class="metric-item"><strong>68 专题</strong><span>五大技术全栈覆盖</span></li>
-            <li class="metric-item"><strong>323 页</strong><span>中英双语零框架静站</span></li>
+            <li class="metric-item"><strong>342 页</strong><span>中英双语零框架静站</span></li>
           </ul>
           <!-- /AUTO:ROOT_METRICS -->
         </div>
@@ -1856,6 +1922,97 @@
         </div>
       </div>
       <!-- /AUTO:ROOT_ISSUE_SECTION -->
+    </section>
+
+    <!-- Section 2.5: Top 6 Bilingual Topic Quick Cards -->
+    <section class="sec" id="top-topics">
+      <!-- AUTO:ROOT_TOP_TOPICS -->
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">TOP 6 TOPIC HUBS · 双语交互选型专题</div>
+          <h2 class="sec-title">Top 6 热门专题速选卡：30 秒对比 + 标签筛选直达</h2>
+          <p class="sec-desc">把 GitHub 访问量最高的 6 大核心清单升级为双语可筛选选型页，支持全站原生中文毫秒搜索。</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
+          <a class="sec-more" href="https://tingaicompass.github.io/AI-Compass/zh/?search=1">⌘K 全站搜索 →</a>
+          <a class="sec-more" href="https://tingaicompass.github.io/AI-Compass/zh/topics/">全部 6 大专题 →</a>
+        </div>
+      </div>
+      <div class="top-topics-grid">
+        <article class="card topic-quick-card">
+          <div class="topic-quick-head">
+            <span class="chip chip-blue">7.AI项目推荐</span>
+            <span class="chip chip-emerald">开源实战 · 125+ 条目</span>
+          </div>
+          <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/topics/ai-projects/">AI 开源项目推荐</a></h3>
+          <p>GitHub 原文档持续维护 125+ 个真实开源 AI 实战项目与周报联动索引。想亲手从零训练小模型直选 MiniMind；把整座代码仓喂给大模型选 Repomix…</p>
+          <div class="topic-quick-foot">
+            <a href="https://tingaicompass.github.io/AI-Compass/en/topics/ai-projects/" lang="en">EN Hub →</a>
+            <a href="https://github.com/tingaicompass/AI-Compass/blob/main/7.AI%E9%A1%B9%E7%9B%AE%E6%8E%A8%E8%8D%90/7.AI%E9%A1%B9%E7%9B%AE%E6%8E%A8%E8%8D%90.md" rel="noopener noreferrer" target="_blank">GitHub 原文 ↗</a>
+          </div>
+        </article>
+        <article class="card topic-quick-card">
+          <div class="topic-quick-head">
+            <span class="chip chip-blue">9.社区论坛</span>
+            <span class="chip chip-emerald">生态阵地 · 34+ 社区与平台</span>
+          </div>
+          <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/topics/ai-communities/">AI 开发者社区与平台</a></h3>
+          <p>GitHub 原文档汇聚全球及国内主流 AI 开源模型托管、学术社区、免费 GPU 实训与深度框架阵地。找全球一手模型与源码排障去 Hugging Face 与官方 F…</p>
+          <div class="topic-quick-foot">
+            <a href="https://tingaicompass.github.io/AI-Compass/en/topics/ai-communities/" lang="en">EN Hub →</a>
+            <a href="https://github.com/tingaicompass/AI-Compass/blob/main/9.%E7%A4%BE%E5%8C%BA%E8%AE%BA%E5%9D%9B/%E7%A4%BE%E5%8C%BA%E8%AE%BA%E5%9D%9B.md" rel="noopener noreferrer" target="_blank">GitHub 原文 ↗</a>
+          </div>
+        </article>
+        <article class="card topic-quick-card">
+          <div class="topic-quick-head">
+            <span class="chip chip-blue">0.AI导航工具集</span>
+            <span class="chip chip-emerald">工具导航 · 25+ 目录与入口</span>
+          </div>
+          <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/topics/ai-tools-directory/">AI 导航与工具索引</a></h3>
+          <p>2026 年的 AI 导航站早已从“链接堆砌黄页”演进为“协议注册表 + 活跃度观测 + 安全扫描目录”。查权威 MCP Server 认准 Official MCP…</p>
+          <div class="topic-quick-foot">
+            <a href="https://tingaicompass.github.io/AI-Compass/en/topics/ai-tools-directory/" lang="en">EN Hub →</a>
+            <a href="https://github.com/tingaicompass/AI-Compass/blob/main/0.AI%E5%AF%BC%E8%88%AA%E5%B7%A5%E5%85%B7%E9%9B%86/0.AI%E5%AF%BC%E8%88%AA%E5%B7%A5%E5%85%B7%E9%9B%86.md" rel="noopener noreferrer" target="_blank">GitHub 原文 ↗</a>
+          </div>
+        </article>
+        <article class="card topic-quick-card">
+          <div class="topic-quick-head">
+            <span class="chip chip-blue">2.2 LLM推理框架+部署</span>
+            <span class="chip chip-emerald">推理加速 · 150+ 条目</span>
+          </div>
+          <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/topics/llm-inference-deployment/">LLM 推理与部署框架</a></h3>
+          <p>GitHub 原文档系统收录 150+ 款 LLM 与多模态推理加速组件。GPU 高并发生产服务优先在 vLLM（生态最全）与 SGLang（前缀复用/结构化输出与投机…</p>
+          <div class="topic-quick-foot">
+            <a href="https://tingaicompass.github.io/AI-Compass/en/topics/llm-inference-deployment/" lang="en">EN Hub →</a>
+            <a href="https://github.com/tingaicompass/AI-Compass/blob/main/2.2%20LLM%E6%8E%A8%E7%90%86%E6%A1%86%E6%9E%B6%2B%E9%83%A8%E7%BD%B2/2.LLM%E8%AE%AD%E7%BB%83%E6%8E%A8%E7%90%86%E5%8A%A0%E9%80%9F%E6%A1%86%E6%9E%B6%2B%E9%83%A8%E7%BD%B2.md" rel="noopener noreferrer" target="_blank">GitHub 原文 ↗</a>
+          </div>
+        </article>
+        <article class="card topic-quick-card">
+          <div class="topic-quick-head">
+            <span class="chip chip-blue">3.2 Agent</span>
+            <span class="chip chip-emerald">8 大子专题 · 300+ 条目</span>
+          </div>
+          <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/topics/ai-agents-ecosystem/">AI Agent 智能体生态</a></h3>
+          <p>GitHub「3.2 Agent」已按能力方向拆分为 8 个高密度子专题（3.2.1–3.2.8），累计沉淀 300+ 开源项目与测评基准。长程软件工程与终端编码看 O…</p>
+          <div class="topic-quick-foot">
+            <a href="https://tingaicompass.github.io/AI-Compass/en/topics/ai-agents-ecosystem/" lang="en">EN Hub →</a>
+            <a href="https://github.com/tingaicompass/AI-Compass/blob/main/3.2%20Agent/3.Agent.md" rel="noopener noreferrer" target="_blank">GitHub 原文 ↗</a>
+          </div>
+        </article>
+        <article class="card topic-quick-card">
+          <div class="topic-quick-head">
+            <span class="chip chip-blue">2.1 LLM训练框架</span>
+            <span class="chip chip-emerald">模型训练 · 75+ 条目</span>
+          </div>
+          <h3><a class="card-link" href="https://tingaicompass.github.io/AI-Compass/zh/topics/llm-training-frameworks/">LLM 训练与微调框架</a></h3>
+          <p>GitHub 原文档汇聚 75+ 项大模型训练框架、并行库、底层算子与数据清洗管线。单卡消费级显卡极速 LoRA/QLoRA 首选 Unsloth；业务团队开箱全覆盖主…</p>
+          <div class="topic-quick-foot">
+            <a href="https://tingaicompass.github.io/AI-Compass/en/topics/llm-training-frameworks/" lang="en">EN Hub →</a>
+            <a href="https://github.com/tingaicompass/AI-Compass/blob/main/2.1%20LLM%E8%AE%AD%E7%BB%83%E6%A1%86%E6%9E%B6/2.%E5%A4%A7%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E6%A1%86%E6%9E%B6.md" rel="noopener noreferrer" target="_blank">GitHub 原文 ↗</a>
+          </div>
+        </article>
+      </div>
+      <!-- /AUTO:ROOT_TOP_TOPICS -->
     </section>
 
     <!-- Section 3: Five Optical-Glass Pillars Gallery -->
@@ -2187,7 +2344,7 @@
         </details>
         <details class="faq-item">
           <summary>AI-Compass 前沿周报和双语知识库官网在哪里查看与检索？</summary>
-          <p>双语静态知识库官网托管于 <a href="https://tingaicompass.github.io/AI-Compass/" style="color:var(--accent);text-decoration:underline;">tingaicompass.github.io/AI-Compass/</a>（中文入口 <code>/zh/</code>，英文入口 <code>/en/</code>），包含 323 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 <code>/AI-Compass/zh/weekly/</code> 阅读，也可直接查看 GitHub 仓库的 <code>weeklyHighlights/latest.md</code> 获取最新第 72 期全文。</p>
+          <p>双语静态知识库官网托管于 <a href="https://tingaicompass.github.io/AI-Compass/" style="color:var(--accent);text-decoration:underline;">tingaicompass.github.io/AI-Compass/</a>（中文入口 <code>/zh/</code>，英文入口 <code>/en/</code>），包含 342 个零框架依赖的静态 HTML 页面。每周前沿速览周报可在 <code>/AI-Compass/zh/weekly/</code> 阅读，也可直接查看 GitHub 仓库的 <code>weeklyHighlights/latest.md</code> 获取最新第 72 期全文。</p>
         </details>
         <details class="faq-item">
           <summary>AI-Compass 收录代码与原创文档采用什么开源协议？如何规范引用？</summary>
@@ -2209,6 +2366,7 @@
         <span class="discovery-label">AI Discovery &amp; Governance</span>
         <a href="/robots.txt">/robots.txt</a>
         <a href="/llms.txt">/llms.txt</a>
+        <a href="/llms-full.txt">/llms-full.txt</a>
         <a href="/.well-known/ai.txt">/.well-known/ai.txt</a>
         <a href="/ai/summary.json">/ai/summary.json</a>
         <a href="/ai/faq.json">/ai/faq.json</a>
