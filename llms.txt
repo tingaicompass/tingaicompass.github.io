@@ -67,8 +67,9 @@
 <!-- AUTO:ROOT_LLMS_VIDEOS -->
 ## Technical Video Breakdowns (ZH & EN)
 
-> Total published videos: 12 (host root features latest 3).
+> Total published videos: 13 (host root features latest 3).
 
+- [23:59:60 — Calibrate Your 2027 Compass | A New Year 3D Short Film by AI Compass (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/ny2027-compass/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/ny2027-compass/) (2026-12-31)
 - [Video Breakdown: Ant Group's Ling-Harness Source Audit: Deterministic Guards & Compaction for Long-Horizon Agents (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/ling-harness/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/ling-harness/) (2026-12-29)
 - [Video Breakdown: Inside GLM-5.4's 754B Loop Transformer: Damp Gates, Dual-Bank KV & 780GB Reality (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/glm54-loop-transformer/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/glm54-loop-transformer/) (2026-12-29)
 - [Under 3% Human Directives in 50K AI Agents: Reward Seeking & Multi-Agent Isolation Architecture (EN)](https://tingaicompass.github.io/AI-Compass/en/videos/agent-reward-seeking/) · [ZH](https://tingaicompass.github.io/AI-Compass/zh/videos/agent-reward-seeking/) (2026-12-29)
